@@ -1,5 +1,5 @@
 /* Çığ & Dağ Hava — service worker. © 2026 Olcay. */
-const VER = '1.0.0-53ec6839';
+const VER = '1.1.0-6545c84d';
 const SHELL_C = 'shell-' + VER;
 const TILE_C = 'tiles-v1';
 const FONT_C = 'fonts-v1';
@@ -18,7 +18,10 @@ self.addEventListener('activate', e => {
   )).then(() => self.clients.claim()));
 });
 
+// Karo önbelleği sınırı: her yazımda değil, 40 yazımda bir kırp (ana iş parçacığını ve diski yormasın)
+let puts = 0;
 async function trim(name, max) {
+  if (++puts % 40) return;
   const c = await caches.open(name); const ks = await c.keys();
   for (let i = 0; i < ks.length - max; i++) await c.delete(ks[i]);
 }
