@@ -30,6 +30,8 @@ self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
+  // Ayrı test sayfaları (acil-demo) bu service worker'ın dışında kalır
+  if (u.pathname.includes('/acil-demo/')) return;
 
   // Sayfa: önce ağ, yoksa önbellekteki uygulama
   if (r.mode === 'navigate') {
