@@ -865,6 +865,7 @@ html.dk .lmap .leaflet-tile-pane{filter:brightness(.78) contrast(1.08)}html.dk .
   <div><b>Eğim</b><span id="rSlope" style="font-size:22px">–</span></div>
   <div><b>Bakı (yamacın baktığı yön)</b><span id="rAsp">–</span></div>
   <div><b>Arazi yüksekliği</b><span id="rZ">–</span></div>
+  <div><b>Arazi örtüsü</b><span id="rLc">–</span></div>
  </div>
  <div class="note" style="margin-top:8px">Bültendeki kritik bakılar (seçilmezse tüm bakılar kritik sayılır)</div><div class="seg" id="casp"></div>
  <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:600"><input type="checkbox" id="useMT" style="width:20px;min-height:20px">Mapterhorn arazi karolarını kullan (çevrimdışı çalışır; Alpler ~20 m pay yok, diğer yerler 30 m + pay)</label>
@@ -872,6 +873,7 @@ html.dk .lmap .leaflet-tile-pane{filter:brightness(.78) contrast(1.08)}html.dk .
  <label class="f" style="margin-top:8px;max-width:260px">Arazi modeli eğim güvenlik payı (°, yalnızca 30–90 m modellerde)<input id="demPad" type="number" inputmode="numeric" min="0" max="15" value="5"></label>
  <p class="note">Eiger Trail testinde Mapterhorn yüksek çözünürlük swisstopo 10 m ile ±0,6° uyumlu çıktı; pay eklenmez. 30–90 m modeller dik yerleri 5–20° az gösterebildiği için onlara pay eklenir. Telefonla ölçülen eğime pay eklenmez. Arazi verisi: © Mapterhorn (Copernicus GLO-30 ve ulusal yükseklik verileri), swisstopo, Open-Meteo.</p>
  <label class="f" style="margin-top:8px;max-width:260px">Bültendeki kritik yükseklik: bunun üstü (m, boşsa tüm yükseklikler)<input id="critEl" type="number" inputmode="numeric" placeholder="ör. 2200"></label>
+ <div class="row"><button type="button" class="gh sm" id="tlBtn">Ağaç sınırını haritadan tahmin et</button><button type="button" class="sm" id="tlUse" hidden>Kritik yükseklik olarak kullan</button></div><p class="note" id="tlInfo">Bültendeki "ağaç sınırı üstü / altı" ifadesi için: seçili noktanın (yoksa konumun) çevresinde ESA WorldCover orman haritası ve arazi yüksekliğinden hesaplanır.</p>
  <div class="risk none" id="rOut">Bir nokta seç: bulunduğun yer, hedef ya da haritada dokunduğun nokta.</div>
  <div class="row"><button type="button" class="gh sm" id="rHere">Bulunduğum yer</button><button type="button" class="gh sm" id="rTgt">Hedef</button><button type="button" class="gh sm" id="rTap">Haritada dokunduğum nokta</button></div>
  <h3>Rota risk analizi</h3>
@@ -1294,6 +1296,31 @@ async function demMT(pts){const a=await mtElev(pts,MT_HR),miss=[];a.forEach((v,i
 const SRCL={mt:'Mapterhorn yüksek çözünürlük, ~20 m',mt30:'Mapterhorn 30 m, ~60 m ölçek',ch:'swisstopo, ~20 m',cop:'Copernicus 90 m, ~180 m ölçek'},noPad=k=>k==='mt'||k==='ch';
 async function dem(pts,prog){if(useMT&&pts.length){try{return await demMT(pts)}catch(e){toast('Mapterhorn alınamadı, diğer kaynak deneniyor')}}if(chOK(pts)){try{return await demCH(pts,prog)}catch(e){toast('swisstopo alınamadı, Copernicus kullanılıyor')}}return demCop(pts)}
 const demErr=e=>toast(navigator.onLine?'Arazi verisi alınamadı ('+(e.message||e)+')':'Arazi verisi için internet gerekir; daha önce hesaplanan yerler çevrimdışı açılır');
+/* ---------- arazi örtüsü: ESA WorldCover 2021 (10 m), Microsoft Planetary Computer karo servisi. Gri değer = sınıf kodu (10 ağaç örtüsü …). Karolar çevrimdışı için Cache API'de. ---------- */
+const WCC='acildemo-wc',WCZ=14,WCN={10:'Ağaç örtüsü (orman)',20:'Çalılık',30:'Çayır',40:'Tarım',50:'Yerleşim',60:'Çıplak / seyrek bitki',70:'Kar ve buz',80:'Su',90:'Sulak alan',95:'Mangrov',100:'Yosun / liken'};
+const wcItem=(la,lo)=>{const a=Math.floor(la/3)*3,b=Math.floor(lo/3)*3;return`ESA_WorldCover_10m_2021_v200_${a>=0?'N':'S'}${String(Math.abs(a)).padStart(2,'0')}${b>=0?'E':'W'}${String(Math.abs(b)).padStart(3,'0')}`};
+function wcUrl(z,x,y){const n=2**z,lo=(x+.5)/n*360-180,la=Math.atan(Math.sinh(Math.PI*(1-2*(y+.5)/n)))*180/Math.PI;return`https://planetarycomputer.microsoft.com/api/data/v1/item/tiles/WebMercatorQuad/${z}/${x}/${y}@1x?collection=esa-worldcover&item=${wcItem(la,lo)}&assets=map&format=png`}
+async function wcRaw(z,x,y){const k=new URL(`__wc/${z}/${x}/${y}.png`,location.href).href;let c=null;try{c=window.caches?await caches.open(WCC):null}catch(_){}
+ if(c){try{const m=await c.match(k);if(m)return m.status===204?null:await m.blob()}catch(_){}}
+ const r=await fetch(wcUrl(z,x,y));if(r.status===404||r.status===400){if(c)try{await c.put(k,new Response(null,{status:204}))}catch(_){}return null}if(!r.ok)throw new Error('WorldCover '+r.status);
+ const b=await r.blob();if(c)try{await c.put(k,new Response(b,{headers:{'Content-Type':'image/png'}}));if(Math.random()<.05){const ks=await c.keys();if(ks.length>1200)for(const q of ks.slice(0,ks.length-1000))await c.delete(q)}}catch(_){}return b}
+const wcT=new Map();
+function wcTile(z,x,y){const k=z+'/'+x+'/'+y;let p=wcT.get(k);if(p)return p;p=wcRaw(z,x,y).then(async b=>{if(!b)return null;const bm=await createImageBitmap(b,{colorSpaceConversion:'none',premultiplyAlpha:'none'}),W=bm.width,cv=document.createElement('canvas');cv.width=W;cv.height=bm.height;const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0);
+  const d=g.getImageData(0,0,W,bm.height).data,c=new Uint8Array(W*bm.height);for(let i=0,j=0;i<c.length;i++,j+=4)c[i]=d[j+3]?d[j]:0;if(bm.close)bm.close();return{W,c}});
+ p.catch(()=>wcT.delete(k));wcT.set(k,p);if(wcT.size>60)wcT.delete(wcT.keys().next().value);return p}
+/* noktaların sınıf kodu (0 = bilinmiyor) */
+async function wcAt(pts){const n=2**WCZ,P=pts.map(p=>{const s=Math.sin(p.lat*rad);return[(p.lon+180)/360*n,(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n]}),T=new Map();
+ await Promise.all([...new Set(P.map(([x,y])=>Math.floor(x)+'/'+Math.floor(y)))].map(async k=>{const[x,y]=k.split('/').map(Number);T.set(k,await wcTile(WCZ,x,y))}));
+ return P.map(([x,y])=>{const t=T.get(Math.floor(x)+'/'+Math.floor(y));if(!t)return 0;const i=Math.min(t.W-1,Math.floor((x-Math.floor(x))*t.W)),j=Math.min(t.W-1,Math.floor((y-Math.floor(y))*t.W));return t.c[j*t.W+i]})}
+/* ağaç sınırı tahmini: ~4,5×4,5 km ızgarada (150 m) ağaç örtülü noktaların yüksekliklerinin %95'lik dilimi */
+async function treeline(p){const N=31,sp=150,h=(N-1)/2,pts=[];for(let i=0;i<N;i++)for(let j=0;j<N;j++){const a=dest(p.lat,p.lon,0,(h-i)*sp);pts.push(dest(a.lat,a.lon,90,(j-h)*sp))}
+ const[cl,z]=await Promise.all([wcAt(pts),dem(pts)]),tz=z.filter((_,i)=>cl[i]===10).sort((a,b)=>a-b),known=cl.filter(c=>c).length,zmax=Math.max(...z),zmin=Math.min(...z);
+ if(known<pts.length*.5)throw new Error('Arazi örtüsü verisi eksik');const q=f=>tz[Math.min(tz.length-1,Math.floor(f*(tz.length-1)))];
+ return{n:tz.length,N:pts.length,tl:tz.length>=10?q(.95):null,top:tz.length?tz[tz.length-1]:null,zmin,zmax,open:tz.length>=10&&q(.95)>zmax-60}}
+/* haritada orman katmanı: yalnızca ağaç örtüsü yeşil */
+const WCLayer=window.L&&L.GridLayer?L.GridLayer.extend({createTile(c,done){const cv=document.createElement('canvas');cv.width=cv.height=256;
+ wcTile(c.z,c.x,c.y).then(t=>{if(!t)return;const g=cv.getContext('2d'),o=g.createImageData(256,256),q=o.data,f=t.W/256;for(let y=0;y<256;y++)for(let x=0;x<256;x++){if(t.c[Math.floor(y*f)*t.W+Math.floor(x*f)]!==10)continue;const j=(y*256+x)*4;q[j]=20;q[j+1]=130;q[j+2]=50;q[j+3]=120}g.putImageData(o,0,0)}).catch(()=>{}).then(()=>done(null,cv));return cv}}):null;
+let LW=null;
 /* Horn 3×3 yöntemi: 9 noktalık düzlem uydurma; tek yönlü farka göre çok daha kararlı */
 function horn9(p,d){const o=[];for(const dy of[1,0,-1])for(const dx of[-1,0,1]){const a=dest(p.lat,p.lon,0,dy*d);o.push(dest(a.lat,a.lon,90,dx*d))}return o}
 function hornCalc(z,d){const[a,b,c,dd,e,f,g,hh,i]=z,gx=((c+2*f+i)-(a+2*dd+g))/(8*d),gy=((a+2*b+c)-(g+2*hh+i))/(8*d);return{z:e,slope:Math.atan(Math.hypot(gx,gy))/rad,asp:(Math.atan2(-gx,-gy)/rad+360)%360}}
@@ -1303,8 +1330,8 @@ async function slopeAt(p){if(useMT){try{const[g]=await mtGroups([p],(q,h)=>[...h
  const A=horn9(p,90),B=horn9(p,180),z=await demCop([...A,...B]),n=hornCalc(z.slice(0,9),90),w=hornCalc(z.slice(9),180);return{...n,wide:w.slope,wideAsp:w.asp,src:'cop'}}
 const sCol=a=>{a=Math.abs(a);return a>=45?'#7b2d8e':a>=40?'#d6402b':a>=35?'#ff7a1a':a>=30?'#e0b000':null};
 /* ---------- harita (Leaflet) ---------- */
-let LM=null,LG=null,LS=null,LP=null,follow=true,baseK=store.get('v2_base','topo'),OV=Object.assign({trk:1,wpt:1,avl:1,tgt:1,brg:1,slp:1,rte:1,rr:1},store.get('v2_ov',{})),lastTap=null,slopeG=store.get('v2_slope',null),fitted=false,topoFail=false;
-const BASES=[['topo','Topoğrafik'],['etopo','Topo (Esri)'],['sat','Uydu'],['osm','Sokak']],OVL=[['trk','İz'],['wpt','Noktalar'],['avl','Çığ kaydı'],['tgt','Hedef hattı'],['brg','Kerterizler'],['slp','Eğim katmanı'],['rte','GPX rota'],['rr','Rota risk renkleri']];
+let LM=null,LG=null,LS=null,LP=null,follow=true,baseK=store.get('v2_base','topo'),OV=Object.assign({trk:1,wpt:1,avl:1,tgt:1,brg:1,slp:1,rte:1,rr:1,frs:0},store.get('v2_ov',{})),lastTap=null,slopeG=store.get('v2_slope',null),fitted=false,topoFail=false;
+const BASES=[['topo','Topoğrafik'],['etopo','Topo (Esri)'],['sat','Uydu'],['osm','Sokak']],OVL=[['trk','İz'],['wpt','Noktalar'],['avl','Çığ kaydı'],['tgt','Hedef hattı'],['brg','Kerterizler'],['slp','Eğim katmanı'],['rte','GPX rota'],['rr','Rota risk renkleri'],['frs','Orman (WorldCover)']];
 $('base').innerHTML=BASES.map(([k,l])=>`<button type="button" data-v="${k}" aria-pressed="${k===baseK}">${l}</button>`).join('');
 $('ovs').innerHTML=OVL.map(([k,l])=>`<label><input type="checkbox" data-k="${k}" ${OV[k]?'checked':''}>${l}</label>`).join('');
 function setBase(k){if(!LM)return;const B=LM._B;Object.values(B).forEach(t=>LM.hasLayer(t)&&LM.removeLayer(t));baseK=k;store.set('v2_base',k);(k==='topo'&&topoFail?B.etopo:B[k]).addTo(LM);$('lmap').classList.toggle('sat',k==='sat');
@@ -1334,6 +1361,7 @@ $('bigMap').onclick=()=>setFull(true);$('mapClose').onclick=()=>setFull(false);
 function mapItems(){const a=[[S.lat,S.lon]];if(S.tgt)a.push([S.tgt.lat,S.tgt.lon]);S.track.forEach(p=>a.push([p[0],p[1]]));S.wpts.forEach(w=>a.push([w.lat,w.lon]));AV.forEach(([k])=>{const p=S.avl.p[k];if(p)a.push([p.lat,p.lon])});if(S.calc)a.push([S.calc.lat,S.calc.lon]);return a}
 function fitAll(){if(!LM)return;follow=false;updFollow();const a=mapItems().filter(p=>dist(p[0],p[1],S.lat,S.lon)<50000);if(a.length<2)LM.setView(a[0],16);else LM.fitBounds(a,{padding:[30,30],maxZoom:17});follow=false;updFollow()}
 function lmUpdate(){if(!LM)return;LG.clearLayers();const me=[S.lat,S.lon];
+ if(WCLayer){if(OV.frs){if(!LW)LW=new WCLayer({minZoom:12,maxZoom:19,maxNativeZoom:16,zIndex:250,attribution:'Orman: © ESA WorldCover project / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium'});if(!LM.hasLayer(LW))LW.addTo(LM);if(LM.getZoom()<12&&!lmUpdate.wz){lmUpdate.wz=1;toast('Orman katmanı 12. yakınlaştırmadan itibaren görünür')}}else if(LW&&LM.hasLayer(LW))LM.removeLayer(LW)}
  if(LR){if(OV.rr&&!LM.hasLayer(LR))LR.addTo(LM);if(!OV.rr&&LM.hasLayer(LR))LM.removeLayer(LR)}
  if(OV.rte&&S.route){if(S.route.pts.length>1)L.polyline(S.route.pts.map(p=>[p[0],p[1]]),{color:'#6a1b9a',weight:4,opacity:.8,dashArray:'10 6'}).addTo(LG);S.route.wpts.forEach(w=>L.circleMarker([w.lat,w.lon],{radius:5,color:'#6a1b9a',fillColor:'#fff',fillOpacity:1,weight:2}).bindTooltip(esc(w.name)).addTo(LG))}
  if(MS.pts.length){L.polyline(MS.pts,{color:'#00897b',weight:3,dashArray:'2 6'}).addTo(LG);let acc=0;MS.pts.forEach((p,i)=>{if(i)acc+=dist(MS.pts[i-1][0],MS.pts[i-1][1],p[0],p[1]);const m=L.circleMarker(p,{radius:5,color:'#fff',weight:2,fillColor:'#00897b',fillOpacity:1});if(i===MS.pts.length-1&&i)m.bindTooltip(fmtD(acc),{permanent:true,direction:'top',className:'lbl'});m.addTo(LG)})}
@@ -1386,6 +1414,8 @@ $('dlBtn').onclick=async()=>{if(!LM||!window.caches)return;if(!navigator.onLine)
  let zLo=Math.max(8,z0-2),zHi=zLo;for(let z=zLo;z<=Math.min(17,z0+3);z++){const t=tl(z);if(list.length+t.length>700)break;list.push(...t);zHi=z}
  if(!list.length){toast('Alan çok büyük; biraz yakınlaştır');return}
  $('dlBtn').disabled=true;$('dlInfo').textContent='Arazi karoları kaydediliyor…';let nd=0;try{nd=await saveDem(bd.pad(.15))}catch(_){}
+ try{const n=2**WCZ,b2=bd.pad(.15),a=[(b2.getWest()+180)/360*n,(b2.getEast()+180)/360*n],yy=[b2.getNorth(),b2.getSouth()].map(la=>{const s=Math.sin(la*rad);return(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n});
+  if((Math.floor(a[1])-Math.floor(a[0])+1)*(Math.floor(yy[1])-Math.floor(yy[0])+1)<=40)for(let x=Math.floor(a[0]);x<=Math.floor(a[1]);x++)for(let y=Math.floor(yy[0]);y<=Math.floor(yy[1]);y++){try{await wcRaw(WCZ,x,y);nd++}catch(_){}}}catch(_){}
  const c=await caches.open(TC);let done=0,fail=0,i=0;
  const work=async()=>{while(i<list.length){const u=list[i++];try{if(!(await c.match(u))){const r=await fetch(u,{mode:'cors'});if(r.ok)await c.put(u,r);else fail++}}catch(_){fail++}done++;if(done%10===0)$('dlInfo').textContent=`Kaydediliyor… ${done}/${list.length}`}};
  await Promise.all(Array.from({length:6},work));$('dlBtn').disabled=false;await tileCount();
@@ -1434,12 +1464,19 @@ function grm(l,s){if(s==null)return['none','Eğim bilinmiyor'];s=Math.abs(s);
  if(s>=c)return['red',`Yüksek risk: ${LV[l-1][1]} (${l}) seviyesinde ${c}° ve üstü eğimlerden kaçın.`];
  if(s>=c-5)return['orange',`Dikkat: ${c}° sınırına yakın. Yamacın en dik bölümünü, bakıyı ve bültendeki kritik yükseklikleri kontrol et.`];
  return['green',`GRM'ye göre görece uygun (${c}° altı). Kar gözlemi ve yerel işaretler yine esastır.`]}
-function renderRisk(){const r=rk;$('rPt').innerHTML=r.p?`${esc(r.how)}<br><small class="note">${mgrs(r.p.lat,r.p.lon,4).full}</small>`:'–';
+function renderRisk(){const r=rk;{const e=$('rLc');if(e)e.innerHTML=r.lc==null?'–':r.lc<0?'alınamadı':r.lc===0?'bilinmiyor':r.lc===10?'<b>Ağaç örtüsü (orman)</b><br><small class="note">sık ormanda çığ başlaması azalır; seyrek ağaçlık ve açıklıklar korumaz, üstteki yamaçtan gelen çığ ormana girebilir</small>':esc(WCN[r.lc]||'sınıf '+r.lc)}$('rPt').innerHTML=r.p?`${esc(r.how)}<br><small class="note">${mgrs(r.p.lat,r.p.lon,4).full}</small>`:'–';
  const np=noPad(r.sk);$('rSlope').innerHTML=r.slope==null?'–':r.dem?(np?`~${Math.round(r.near)}° (${SRCL[r.sk]})<br><small class="note">hassas model, pay eklenmez · 90 m aralıklı geniş ölçek ~${Math.round(r.wide)}° (bilgi)</small>`:`~${Math.round(r.near)}° → değerlendirme ${Math.round(r.near+demPad)}°<br><small class="note">${SRCL[r.sk]}: ~${Math.round(r.near)}° + ${demPad}° pay · geniş ölçek ~${Math.round(r.wide)}° (bilgi)</small>`):`~${Math.round(r.slope)}° (${esc(r.src)})`;$('rAsp').textContent=r.asp!=null?`${Math.round(r.asp)}° ${dn(r.asp)}`:'–';$('rZ').textContent=r.z!=null?Math.round(r.z)+' m':'–';
  if(r.slope==null){$('rOut').className='risk none';$('rOut').textContent='Bir nokta seç: bulunduğun yer, hedef ya da haritada dokunduğun nokta. Ya da telefonla eğimi ölç.';return}
  const L2=effLvl(r.asp,r.z),[c,t]=grm(L2,r.slope+(r.dem&&!noPad(r.sk)?demPad:0));$('rOut').className='risk '+c;$('rOut').textContent=t+(L2!==lvl?` (Bakı ya da yükseklik bültende kritik değil: bir alt seviye, ${L2}, ile değerlendirildi.)`:'')}
 async function riskFor(p,how){rk={p,src:'arazi modeli',slope:null,asp:null,z:null,how,wide:null};renderRisk();$('rOut').textContent='Arazi verisi alınıyor…';
- try{const r=await slopeAt(p);Object.assign(rk,{slope:r.slope,near:r.slope,wide:r.wide,asp:r.asp,z:r.z,dem:true,sk:r.src,src:SRCL[r.src]});renderRisk();return r}catch(e){demErr(e);renderRisk();return null}}
+ try{const r=await slopeAt(p);Object.assign(rk,{slope:r.slope,near:r.slope,wide:r.wide,asp:r.asp,z:r.z,dem:true,sk:r.src,src:SRCL[r.src]});renderRisk();wcAt([p]).then(([c])=>{if(rk.p===p){rk.lc=c;renderRisk()}}).catch(()=>{if(rk.p===p){rk.lc=-1;renderRisk()}});return r}catch(e){demErr(e);renderRisk();return null}}
+let tlVal=null;
+$('tlBtn').onclick=async()=>{const p=rk.p||(S.src!=='none'?{lat:S.lat,lon:S.lon}:null);if(!p){toast('Önce bir nokta seç ya da GPS konumu gelsin');return}$('tlBtn').disabled=true;$('tlInfo').textContent='Orman haritası ve arazi yüksekliği alınıyor…';
+ try{const r=await treeline(p);tlVal=r.tl!=null?Math.round(r.tl/10)*10:null;$('tlUse').hidden=tlVal==null;
+  $('tlInfo').innerHTML=r.tl==null?`Bu çevrede (${Math.round(r.zmin)}–${Math.round(r.zmax)} m) ağaç örtüsü yok ya da çok az (${r.n} nokta): ağaç sınırı bu alanın altında ya da bölge doğal olarak ağaçsız. Bülten "ağaç sınırı" diyorsa yerel bilgiyi kullan.`
+   :`Tahmini ağaç sınırı <b>~${tlVal} m</b> (${r.n}/${r.N} noktada orman, en yüksek ağaçlık ${Math.round(r.top)} m; alan ${Math.round(r.zmin)}–${Math.round(r.zmax)} m).${r.open?' Orman alanın tepesine kadar çıkıyor; gerçek sınır daha yüksek olabilir.':''} <small>Kaynak: ESA WorldCover 2021 (10 m) + arazi modeli. Uydu sınıflaması seyrek ağaçları kaçırabilir.</small>`}
+ catch(e){$('tlInfo').textContent=navigator.onLine?'Orman verisi alınamadı ('+(e.message||e)+')':'Orman verisi için internet gerekir (kaydedilen alanlar çevrimdışı açılır)'}$('tlBtn').disabled=false};
+$('tlUse').onclick=()=>{if(tlVal==null)return;critEl=tlVal;$('critEl').value=tlVal;store.set('v2_cel',critEl);renderRisk();if(RR)scoreRoute();toast('Kritik yükseklik: ağaç sınırı ~'+tlVal+' m')};
 $('rHere').onclick=()=>{if(S.src==='none'){toast('Önce GPS konumu gelmeli');return}riskFor({lat:S.lat,lon:S.lon},'Bulunduğum yer')};
 $('rTgt').onclick=()=>{if(!S.tgt){toast('Önce hedef ayarla');return}riskFor({lat:S.tgt.lat,lon:S.tgt.lon},'Hedef')};
 $('rTap').onclick=()=>{if(!lastTap){toast('Önce haritada bir noktaya dokun');return}riskFor(lastTap,'Haritada dokunulan nokta')};
@@ -1509,15 +1546,16 @@ let demPad=store.get('v2_pad',5);$('demPad').value=demPad;$('demPad').oninput=()
 let critEl=store.get('v2_cel',null);$('critEl').value=critEl??'';$('critEl').oninput=()=>{const v=$('critEl').value.trim();critEl=v===''?null:+v;store.set('v2_cel',critEl);renderRisk();if(RR)scoreRoute()};
 /* Bültende kritik verilmeyen bakı ya da kritik yüksekliğin altı → elverişli yamaç: bir alt seviye (en fazla bir kez) */
 const effLvl=(asp,z)=>{const fav=(critAsp.length&&asp!=null&&!critAsp.includes(asp8(asp)))||(critEl!=null&&z!=null&&z<critEl);return fav?Math.max(1,lvl-1):lvl};
-function scoreRoute(){if(!RR)return;const n=RR.s.length,len=RR.step;let g=0,o=0,r=0;RR.s.forEach(s=>{const L2=effLvl(s.asp,s.z);s.cls=grm(L2,s.slope+(s.np?0:demPad))[0];s.lv=L2;if(s.cls==='red')r+=len;else if(s.cls==='orange')o+=len;else g+=len});
+async function wcRoute(R0){try{const c=await wcAt(R0.s);if(RR!==R0)return;R0.s.forEach((s,i)=>s.lc=c[i]);R0.wcOk=true}catch(_){R0.wcOk=false}if(RR===R0){scoreRoute();drawRR()}}
+function scoreRoute(){if(!RR)return;if(!RR.wc){RR.wc=1;wcRoute(RR)}const n=RR.s.length,len=RR.step;let g=0,o=0,r=0;RR.s.forEach(s=>{const L2=effLvl(s.asp,s.z);s.cls=grm(L2,s.slope+(s.np?0:demPad))[0];s.lv=L2;if(s.cls==='red')r+=len;else if(s.cls==='orange')o+=len;else g+=len});
  const mx=Math.max(...RR.s.map(s=>s.slope)),all=r>=50?'red':r+o>=50?'orange':'green',lab={red:'Yüksek risk',orange:'Dikkat',green:'Görece düşük risk'}[all];
  const crux=[];let cur=null;RR.s.forEach((s,i)=>{if(s.cls==='red'||s.cls==='orange'){if(!cur)cur={a:i,b:i,mx:s.slope,c:s.cls};else{cur.b=i;cur.mx=Math.max(cur.mx,s.slope);if(s.cls==='red')cur.c='red'}}else if(cur){crux.push(cur);cur=null}});if(cur)crux.push(cur);
  crux.sort((a,b)=>b.mx-a.mx);
  $('rrOut').className='risk '+all;$('rrOut').innerHTML=`${lab} · ${esc(RR.name)} · seviye ${lvl}${critAsp.length?' · kritik bakılar: '+critAsp.join(', '):''}${critEl!=null?' · kritik yükseklik '+critEl+' m üstü':''} · ${RR.lab}`;
- $('rrStats').innerHTML=[['Uzunluk',fmtD(RR.L||n*len)],['Kırmızı',fmtD(r)],['Turuncu',fmtD(o)],['Yeşil / düşük eğim',fmtD(g)],['En dik nokta',`~${Math.round(mx)}°`],['Kritik bölüm',crux.length]].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
+ $('rrStats').innerHTML=[['Uzunluk',fmtD(RR.L||n*len)],['Kırmızı',fmtD(r)],['Turuncu',fmtD(o)],['Yeşil / düşük eğim',fmtD(g)],['En dik nokta',`~${Math.round(mx)}°`],['Kritik bölüm',crux.length],['Ormanlık',RR.wcOk?fmtD(RR.s.filter(s=>s.lc===10).length*len):RR.wcOk===false?'alınamadı':'…']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
  $('rrCrux').innerHTML=crux.slice(0,5).map((c,k)=>{const s=RR.s[Math.floor((c.a+c.b)/2)];return`<li><span><b style="color:${c.c==='red'?'#d6402b':'#c56a00'}">${k+1}.</b> ${fmtD(RR.s[c.a].d)}–${fmtD(RR.s[c.b].d+len)} · ~${Math.round(c.mx)}° · ${asp8(s.asp)} bakı</span><button class="gh sm" data-ci="${Math.floor((c.a+c.b)/2)}">Haritada</button></li>`}).join('')||'<li class="note">Kritik bölüm yok</li>';
  drawRR()}
-function drawRR(){if(!LR)return;LR.clearLayers();if(!RR)return;const C={red:'#d6402b',orange:'#ff7a1a',green:'#2e9e5b'};for(let i=0;i<RR.s.length-1;i++){const a=RR.s[i],b=RR.s[i+1];L.polyline([[a.lat,a.lon],[b.lat,b.lon]],{color:C[a.cls],weight:7,opacity:.85}).bindTooltip(`~${Math.round(a.slope)}°${a.np?' (hassas model)':' (+'+demPad+'° pay)'} · ${asp8(a.asp)} · seviye ${a.lv}`).addTo(LR)}}
+function drawRR(){if(!LR)return;LR.clearLayers();if(!RR)return;const C={red:'#d6402b',orange:'#ff7a1a',green:'#2e9e5b'};for(let i=0;i<RR.s.length-1;i++){const a=RR.s[i],b=RR.s[i+1];L.polyline([[a.lat,a.lon],[b.lat,b.lon]],{color:C[a.cls],weight:7,opacity:.85}).bindTooltip(`~${Math.round(a.slope)}°${a.np?' (hassas model)':' (+'+demPad+'° pay)'} · ${asp8(a.asp)} · seviye ${a.lv}${a.lc===10?' · orman':''}`).addTo(LR)}}
 $('rrCrux').onclick=e=>{const b=e.target.closest('button[data-ci]');if(!b||!LM)return;const s=RR.s[+b.dataset.ci];location.hash='harita';LM.setView([s.lat,s.lon],16);follow=false;updFollow()};
 $('rrBtn').onclick=async()=>{let poly=null,name='';const src=$('rrSrc').value;
  if(src==='rte'&&S.route)poly=S.route.pts,name=S.route.name;else if(src==='trk'&&S.track.length>1)poly=S.track,name='kayıtlı iz';else if(src==='ms'&&MS.pts.length>1)poly=MS.pts,name='ölçüm hattı';else if(src==='tgt'&&S.tgt)poly=[[S.lat,S.lon],[S.tgt.lat,S.tgt.lon]],name='hedefe düz hat';
