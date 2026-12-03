@@ -867,9 +867,10 @@ html.dk .lmap .leaflet-tile-pane{filter:brightness(.78) contrast(1.08)}html.dk .
   <div><b>Arazi yüksekliği</b><span id="rZ">–</span></div>
  </div>
  <div class="note" style="margin-top:8px">Bültendeki kritik bakılar (seçilmezse tüm bakılar kritik sayılır)</div><div class="seg" id="casp"></div>
+ <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:600"><input type="checkbox" id="useMT" style="width:20px;min-height:20px">Mapterhorn arazi karolarını kullan (çevrimdışı çalışır; Alpler ~20 m pay yok, diğer yerler 30 m + pay)</label>
  <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:600"><input type="checkbox" id="useCH" style="width:20px;min-height:20px">İsviçre ve çevresinde swisstopo hassas modelini kullan (~20 m ölçek, pay eklenmez)</label>
- <label class="f" style="margin-top:8px;max-width:260px">Arazi modeli eğim güvenlik payı (°, yalnızca Copernicus)<input id="demPad" type="number" inputmode="numeric" min="0" max="15" value="5"></label>
- <p class="note">Royal Walk testinde swisstopo'nun hassas modeline göre 90 m ölçekli eğim ±3° doğru çıktı, ama 10 m'lik yerel eğim 5–9° daha dikti. Değerlendirme arazi modeli eğimine bu payı ekler; telefonla ölçülen eğime pay eklenmez.</p>
+ <label class="f" style="margin-top:8px;max-width:260px">Arazi modeli eğim güvenlik payı (°, yalnızca 30–90 m modellerde)<input id="demPad" type="number" inputmode="numeric" min="0" max="15" value="5"></label>
+ <p class="note">Eiger Trail testinde Mapterhorn yüksek çözünürlük swisstopo 10 m ile ±0,6° uyumlu çıktı; pay eklenmez. 30–90 m modeller dik yerleri 5–20° az gösterebildiği için onlara pay eklenir. Telefonla ölçülen eğime pay eklenmez. Arazi verisi: © Mapterhorn (Copernicus GLO-30 ve ulusal yükseklik verileri), swisstopo, Open-Meteo.</p>
  <label class="f" style="margin-top:8px;max-width:260px">Bültendeki kritik yükseklik: bunun üstü (m, boşsa tüm yükseklikler)<input id="critEl" type="number" inputmode="numeric" placeholder="ör. 2200"></label>
  <div class="risk none" id="rOut">Bir nokta seç: bulunduğun yer, hedef ya da haritada dokunduğun nokta.</div>
  <div class="row"><button type="button" class="gh sm" id="rHere">Bulunduğum yer</button><button type="button" class="gh sm" id="rTgt">Hedef</button><button type="button" class="gh sm" id="rTap">Haritada dokunduğum nokta</button></div>
@@ -1227,13 +1228,73 @@ async function demCop(pts){const need=[...new Set(pts.map(p=>dk(p.lat,p.lon)))].
   const r=await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${la}&longitude=${lo}`);if(!r.ok)throw new Error('DEM '+r.status);const j=await r.json();ch.forEach((k,x)=>{const v=j.elevation&&j.elevation[x];if(v!=null&&!isNaN(v))demC[k]=v})}
  const ks=Object.keys(demC);if(ks.length>5000)ks.slice(0,ks.length-4000).forEach(k=>delete demC[k]);store.set('v2_dem',demC);
  const out=pts.map(p=>demC[dk(p.lat,p.lon)]);if(out.some(v=>v==null))throw new Error('DEM eksik');return out}
-async function dem(pts,prog){if(chOK(pts)){try{return await demCH(pts,prog)}catch(e){toast('swisstopo alınamadı, Copernicus kullanılıyor')}}return demCop(pts)}
+/* Mapterhorn arazi karoları (PMTiles v3, terrarium webp 512 px). z≤12: planet (Copernicus GLO-30), z13: bölgesel yüksek çözünürlük (varsa). */
+const MT_BASE='https://download.mapterhorn.com/',MT_HR=13,MT_LO=12,MTC='acildemo-dem';
+const u64=(dv,o)=>dv.getUint32(o,true)+dv.getUint32(o+4,true)*4294967296;
+function mtVarint(b,p){let v=0,s=1,c;do{c=b[p.i++];v+=(c&127)*s;s*=128}while(c&128);return v}
+async function mtInflate(buf,c){if(c===1||c===0)return buf;if(c===2)return await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();throw new Error('PMTiles sıkıştırma '+c)}
+function mtDir(u8){const p={i:0},n=mtVarint(u8,p),E=new Array(n);let id=0;for(let i=0;i<n;i++){id+=mtVarint(u8,p);E[i]={id,rl:0,len:0,off:0}}
+ for(let i=0;i<n;i++)E[i].rl=mtVarint(u8,p);for(let i=0;i<n;i++)E[i].len=mtVarint(u8,p);
+ for(let i=0;i<n;i++){const v=mtVarint(u8,p);E[i].off=v===0&&i>0?E[i-1].off+E[i-1].len:v-1}return E}
+function mtFind(E,id){let lo=0,hi=E.length-1;while(lo<=hi){const m=(lo+hi)>>1,c=id-E[m].id;if(c>0)lo=m+1;else if(c<0)hi=m-1;else return E[m]}
+ if(hi>=0){const e=E[hi];if(e.rl===0||id-e.id<e.rl)return e}return null}
+function mtId(z,x,y){let acc=(Math.pow(4,z)-1)/3,d=0;const xy=[x,y];for(let s=Math.pow(2,z)/2;s>=1;s/=2){const rx=(xy[0]&s)>0?1:0,ry=(xy[1]&s)>0?1:0;d+=s*s*((3*rx)^ry);
+  if(ry===0){if(rx===1){xy[0]=s-1-xy[0];xy[1]=s-1-xy[1]}const t=xy[0];xy[0]=xy[1];xy[1]=t}}return acc+d}
+/* rd(off,len) → ArrayBuffer; ağ için mtRange */
+async function mtRange(url,o,l){const r=await fetch(url,{headers:{Range:`bytes=${o}-${o+l-1}`},cache:'no-store'});if(r.status===404||r.status===403){const e=new Error('yok');e.missing=true;throw e}
+ if(!r.ok)throw new Error('PMTiles '+r.status);const b=await r.arrayBuffer();return r.status===200&&b.byteLength>l?b.slice(o,o+l):b}
+async function mtOpen(rd){const b=await rd(0,16384),dv=new DataView(b),u=new Uint8Array(b);
+ if(String.fromCharCode(...u.slice(0,7))!=='PMTiles'||u[7]!==3)throw new Error('PMTiles başlığı geçersiz');
+ const h={rootO:u64(dv,8),rootL:u64(dv,16),leafO:u64(dv,40),dataO:u64(dv,56),ic:u[97],tc:u[98],minZ:u[100],maxZ:u[101]};
+ const rb=h.rootO+h.rootL<=b.byteLength?b.slice(h.rootO,h.rootO+h.rootL):await rd(h.rootO,h.rootL);
+ return{rd,h,root:mtDir(new Uint8Array(await mtInflate(rb,h.ic))),leaf:new Map()}}
+async function mtGet(A,z,x,y){if(z<A.h.minZ||z>A.h.maxZ)return null;const id=mtId(z,x,y);let E=A.root;
+ for(let d=0;d<4;d++){const e=mtFind(E,id);if(!e)return null;
+  if(e.rl>0){const t=await A.rd(A.h.dataO+e.off,e.len);return A.h.tc===2?mtInflate(t,2):t}
+  let L=A.leaf.get(e.off);if(!L){L=mtDir(new Uint8Array(await mtInflate(await A.rd(A.h.leafO+e.off,e.len),A.h.ic)));if(A.leaf.size>64)A.leaf.clear();A.leaf.set(e.off,L)}E=L}
+ return null}
+/* karo önbelleği: çözülmüş yükseklik (Float32), çevrimdışı ham webp Cache API'de */
+const mtA=new Map(),mtT=new Map();
+function mtArch(n){if(!mtA.has(n)){const p=mtOpen((o,l)=>mtRange(MT_BASE+n+'.pmtiles',o,l)).catch(e=>{if(e.missing)return null;mtA.delete(n);throw e});mtA.set(n,p)}return mtA.get(n)}
+const mtKey=(z,x,y)=>new URL(`__dem/${z}/${x}/${y}.webp`,location.href).href;
+async function mtRaw(z,x,y,store=true){const k=mtKey(z,x,y);let c=null;try{c=window.caches?await caches.open(MTC):null}catch(_){}
+ if(c){const m=await c.match(k);if(m)return m.status===204?null:await m.arrayBuffer()}
+ const A=await mtArch(z<=MT_LO?'planet':`6-${x>>(z-6)}-${y>>(z-6)}`),b=A?await mtGet(A,z,x,y):null;
+ if(c&&store)try{await c.put(k,b?new Response(b,{headers:{'Content-Type':'image/webp'}}):new Response(null,{status:204}));if(Math.random()<.05){const ks=await c.keys();if(ks.length>500)for(const q of ks.slice(0,ks.length-400))await c.delete(q)}}catch(_){}
+ return b}
+async function mtDec(buf){const bl=new Blob([buf],{type:'image/webp'});let bm;try{bm=await createImageBitmap(bl,{colorSpaceConversion:'none',premultiplyAlpha:'none'})}catch(_){bm=await createImageBitmap(bl)}
+ const W=bm.width,cv=document.createElement('canvas');cv.width=W;cv.height=bm.height;const x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(bm,0,0);
+ const d=x.getImageData(0,0,W,bm.height).data,h=new Float32Array(W*bm.height);for(let i=0,j=0;i<h.length;i++,j+=4)h[i]=d[j]*256+d[j+1]+d[j+2]/256-32768;if(bm.close)bm.close();return{W,h}}
+function mtTile(z,x,y){const k=z+'/'+x+'/'+y;let p=mtT.get(k);if(p){mtT.delete(k);mtT.set(k,p);return p}
+ p=mtRaw(z,x,y).then(b=>b?mtDec(b):null);p.catch(()=>mtT.delete(k));mtT.set(k,p);if(mtT.size>36)mtT.delete(mtT.keys().next().value);return p}
+const MW=512;
+function mtPx(la,lo,z){const n=Math.pow(2,z)*MW,s=Math.sin(la*Math.PI/180);return[(lo+180)/360*n-.5,(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n-.5]}
+/* noktalar için z yakınlaştırmasında bilinear yükseklik; karo yoksa null */
+async function mtElev(pts,z){const P=pts.map(p=>mtPx(p.lat,p.lon,z)),need=new Set();
+ P.forEach(([x,y])=>{const x0=Math.floor(x),y0=Math.floor(y);for(const gx of[x0,x0+1])for(const gy of[y0,y0+1])need.add(z+'/'+Math.floor(gx/MW)+'/'+Math.floor(gy/MW))});
+ const T=new Map();await Promise.all([...need].map(async k=>{const[zz,x,y]=k.split('/').map(Number);T.set(k,await mtTile(zz,x,y))}));
+ const g=(gx,gy)=>{const t=T.get(z+'/'+Math.floor(gx/MW)+'/'+Math.floor(gy/MW));if(!t)return null;const v=t.h[(gy-Math.floor(gy/MW)*MW)*t.W+(gx-Math.floor(gx/MW)*MW)];return v>-500&&v<9000?v:null};
+ return P.map(([x,y])=>{const x0=Math.floor(x),y0=Math.floor(y),fx=x-x0,fy=y-y0,a=g(x0,y0),b=g(x0+1,y0),c=g(x0,y0+1),d=g(x0+1,y0+1);if(a==null||b==null||c==null||d==null)return null;
+  return a*(1-fx)*(1-fy)+b*fx*(1-fy)+c*(1-fx)*fy+d*fx*fy})}
+/* gruplar (ör. Horn 9'lu): grubun tamamı yüksek çözünürlükte varsa z13, yoksa z12. mk(hr) → grubun noktaları */
+async function mtGroups(centers,mk){const hz=await mtElev(centers,MT_HR),hr=hz.map(v=>v!=null);
+ const G=centers.map((p,i)=>mk(p,hr[i]));let zH=await mtElev(G.flat(),MT_HR),o=0;const out=[],lo=[];
+ G.forEach((g,i)=>{const v=zH.slice(o,o+g.length);o+=g.length;if(hr[i]&&v.every(x=>x!=null))out[i]={hr:true,z:v};else{out[i]=null;lo.push(i)}});
+ if(lo.length){const pts=lo.flatMap(i=>mk(centers[i],false)),zL=await mtElev(pts,MT_LO);let q=0;lo.forEach(i=>{const n=mk(centers[i],false).length,v=zL.slice(q,q+n);q+=n;if(v.some(x=>x==null))throw new Error('Mapterhorn karosu yok');out[i]={hr:false,z:v}})}
+ return out}
+let useMT=store.get('v2_usemt',true);
+/* nokta başına: önce yüksek çözünürlük (z13), yoksa dünya geneli 30 m (z12) */
+async function demMT(pts){const a=await mtElev(pts,MT_HR),miss=[];a.forEach((v,i)=>{if(v==null)miss.push(i)});
+ if(miss.length){const b=await mtElev(miss.map(i=>pts[i]),MT_LO);miss.forEach((i,k)=>{a[i]=b[k]})}if(a.some(v=>v==null))throw new Error('Mapterhorn karosu yok');return a}
+const SRCL={mt:'Mapterhorn yüksek çözünürlük, ~20 m',mt30:'Mapterhorn 30 m, ~60 m ölçek',ch:'swisstopo, ~20 m',cop:'Copernicus 90 m, ~180 m ölçek'},noPad=k=>k==='mt'||k==='ch';
+async function dem(pts,prog){if(useMT&&pts.length){try{return await demMT(pts)}catch(e){toast('Mapterhorn alınamadı, diğer kaynak deneniyor')}}if(chOK(pts)){try{return await demCH(pts,prog)}catch(e){toast('swisstopo alınamadı, Copernicus kullanılıyor')}}return demCop(pts)}
 const demErr=e=>toast(navigator.onLine?'Arazi verisi alınamadı ('+(e.message||e)+')':'Arazi verisi için internet gerekir; daha önce hesaplanan yerler çevrimdışı açılır');
 /* Horn 3×3 yöntemi: 9 noktalık düzlem uydurma; tek yönlü farka göre çok daha kararlı */
 function horn9(p,d){const o=[];for(const dy of[1,0,-1])for(const dx of[-1,0,1]){const a=dest(p.lat,p.lon,0,dy*d);o.push(dest(a.lat,a.lon,90,dx*d))}return o}
 function hornCalc(z,d){const[a,b,c,dd,e,f,g,hh,i]=z,gx=((c+2*f+i)-(a+2*dd+g))/(8*d),gy=((a+2*b+c)-(g+2*hh+i))/(8*d);return{z:e,slope:Math.atan(Math.hypot(gx,gy))/rad,asp:(Math.atan2(-gx,-gy)/rad+360)%360}}
 /* Not: Open-Meteo DEM enterpolasyon yapmaz (hücre ~65×93 m, en yakın hücre). 45 m aralık aynı hücreye düşer; en az 90 m kullanılır (saha testi 03.12.2026). */
-async function slopeAt(p){if(chOK([p])){try{const A=horn9(p,10),B=horn9(p,90),z=await demCH([...A,...B]),n=hornCalc(z.slice(0,9),10),w=hornCalc(z.slice(9),90);return{...n,wide:w.slope,wideAsp:w.asp,src:'ch'}}catch(_){toast('swisstopo alınamadı, Copernicus kullanılıyor')}}
+async function slopeAt(p){if(useMT){try{const[g]=await mtGroups([p],(q,h)=>[...horn9(q,h?10:30),...horn9(q,90)]),d=g.hr?10:30,n=hornCalc(g.z.slice(0,9),d),w=hornCalc(g.z.slice(9),90);return{...n,wide:w.slope,wideAsp:w.asp,src:g.hr?'mt':'mt30'}}catch(_){toast('Mapterhorn alınamadı, diğer kaynak deneniyor')}}
+ if(chOK([p])){try{const A=horn9(p,10),B=horn9(p,90),z=await demCH([...A,...B]),n=hornCalc(z.slice(0,9),10),w=hornCalc(z.slice(9),90);return{...n,wide:w.slope,wideAsp:w.asp,src:'ch'}}catch(_){toast('swisstopo alınamadı, Copernicus kullanılıyor')}}
  const A=horn9(p,90),B=horn9(p,180),z=await demCop([...A,...B]),n=hornCalc(z.slice(0,9),90),w=hornCalc(z.slice(9),180);return{...n,wide:w.slope,wideAsp:w.asp,src:'cop'}}
 const sCol=a=>{a=Math.abs(a);return a>=45?'#7b2d8e':a>=40?'#d6402b':a>=35?'#ff7a1a':a>=30?'#e0b000':null};
 /* ---------- harita (Leaflet) ---------- */
@@ -1297,7 +1358,7 @@ function tapPopup(ll){lastTap={lat:ll.lat,lon:ll.lng};const d=dist(S.lat,S.lon,l
  $('rTap').disabled=false}
 function onPopBtn(e){const b=e.target.closest('[data-a]');if(!b||!lastTap)return;const a=b.dataset.a,p={...lastTap};
  if(a==='tgt'){setTgtPt(p,'haritadan');LM.closePopup()}else if(a==='wpt'){addW({...p,alt:null},'Diğer','haritadan');LM.closePopup()}
- else if(a==='slope'){riskFor(p,'haritada dokunulan nokta').then(r=>{const el=$('popSl');if(el&&r)el.innerHTML=`Eğim ~${Math.round(r.slope)}° (${r.src==='ch'?'swisstopo':'Copernicus +'+demPad+'° pay'}) · bakı ${dn(r.asp)} · ${Math.round(r.z)} m <a href="#risk">risk →</a>`})}}
+ else if(a==='slope'){riskFor(p,'haritada dokunulan nokta').then(r=>{const el=$('popSl');if(el&&r)el.innerHTML=`Eğim ~${Math.round(r.slope)}° (${noPad(r.src)?SRCL[r.src]:SRCL[r.src]+' +'+demPad+'° pay'}) · bakı ${dn(r.asp)} · ${Math.round(r.z)} m <a href="#risk">risk →</a>`})}}
 $('lmap').addEventListener('change',e=>{const s=e.target.closest('select[data-a=avl]');if(!s||!s.value||!lastTap)return;S.avl.p[s.value]={...lastTap,alt:null,how:'harita'};saveAvl();toast('Çığ kaydına eklendi');LM.closePopup()});
 function drawSlope(){if(!LS)return;LS.clearLayers();$('slopeLg').style.opacity=slopeG&&OV.slp?1:.5;if(!OV.slp||!slopeG)return;const sp=slopeG.sp;
  slopeG.cells.forEach(c=>{const col=sCol(c.s);if(!col)return;const dLa=sp/2/111320,dLo=sp/2/(111320*Math.cos(c.p.lat*rad));
@@ -1311,16 +1372,19 @@ $('slopeBtn').onclick=async()=>{if(!LM)return;const c=LM.getCenter(),N=10,sp=100
 
 /* ---------- çevrimdışı alan kaydı ---------- */
 const TC='acildemo-karolar';
-async function tileCount(){try{if(!window.caches)return;const n=(await(await caches.open(TC)).keys()).length;$('dlInfo').textContent=n?`Kayıtlı karo: ${n}`:'Henüz kayıtlı alan yok'}catch(_){}}
+async function tileCount(){try{if(!window.caches)return;const n=(await(await caches.open(TC)).keys()).length,m=(await(await caches.open(MTC)).keys()).length;$('dlInfo').textContent=n||m?`Kayıtlı harita karosu: ${n} · arazi (eğim) karosu: ${m}`:'Henüz kayıtlı alan yok'}catch(_){}}
+async function saveDem(bd){if(!useMT)return 0;let n=0;for(const z of[MT_LO,MT_HR]){const a=mtPx(bd.getNorth(),bd.getWest(),z),b=mtPx(bd.getSouth(),bd.getEast(),z),x0=Math.floor(a[0]/MW),x1=Math.floor(b[0]/MW),y0=Math.floor(a[1]/MW),y1=Math.floor(b[1]/MW);
+ if((x1-x0+1)*(y1-y0+1)>40)continue;for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){try{await mtRaw(z,x,y);n++}catch(_){}}}return n}
 $('dlBtn').onclick=async()=>{if(!LM||!window.caches)return;if(!navigator.onLine){toast('Alan kaydetmek için internet gerekir');return}
  const k=baseK==='sat'?'sat':'etopo',lay=LM._B[k],bd=LM.getBounds(),z0=Math.round(LM.getZoom()),list=[];
  const tl=z=>{const a=LM.project(bd.getNorthWest(),z).divideBy(256).floor(),b=LM.project(bd.getSouthEast(),z).divideBy(256).floor(),o=[];for(let x=a.x;x<=b.x;x++)for(let y=a.y;y<=b.y;y++)o.push(L.Util.template(lay._url,{x,y,z,s:'a',r:''}));return o};
  let zLo=Math.max(8,z0-2),zHi=zLo;for(let z=zLo;z<=Math.min(17,z0+3);z++){const t=tl(z);if(list.length+t.length>700)break;list.push(...t);zHi=z}
  if(!list.length){toast('Alan çok büyük; biraz yakınlaştır');return}
- const c=await caches.open(TC);let done=0,fail=0,i=0;$('dlBtn').disabled=true;
+ $('dlBtn').disabled=true;$('dlInfo').textContent='Arazi karoları kaydediliyor…';let nd=0;try{nd=await saveDem(bd.pad(.15))}catch(_){}
+ const c=await caches.open(TC);let done=0,fail=0,i=0;
  const work=async()=>{while(i<list.length){const u=list[i++];try{if(!(await c.match(u))){const r=await fetch(u,{mode:'cors'});if(r.ok)await c.put(u,r);else fail++}}catch(_){fail++}done++;if(done%10===0)$('dlInfo').textContent=`Kaydediliyor… ${done}/${list.length}`}};
  await Promise.all(Array.from({length:6},work));$('dlBtn').disabled=false;await tileCount();
- toast(`${list.length-fail} karo kaydedildi (${k==='sat'?'Uydu':'Topo (Esri)'}, yakınlaştırma ${zLo}–${zHi})${fail?' · '+fail+' karo alınamadı':''}. Çevrimdışında bu altlığı seç.`);
+ toast(`${list.length-fail} karo kaydedildi (${k==='sat'?'Uydu':'Topo (Esri)'}, yakınlaştırma ${zLo}–${zHi})${fail?' · '+fail+' karo alınamadı':''}${nd?' · eğim için '+nd+' arazi karosu':''}. Çevrimdışında bu altlığı seç.`);
  if(baseK!==k&&baseK!=='sat')setBase(k)};
 /* ---------- yükseklik profili ---------- */
 let profSrc='trk',profLine=null;
@@ -1366,11 +1430,11 @@ function grm(l,s){if(s==null)return['none','Eğim bilinmiyor'];s=Math.abs(s);
  if(s>=c-5)return['orange',`Dikkat: ${c}° sınırına yakın. Yamacın en dik bölümünü, bakıyı ve bültendeki kritik yükseklikleri kontrol et.`];
  return['green',`GRM'ye göre görece uygun (${c}° altı). Kar gözlemi ve yerel işaretler yine esastır.`]}
 function renderRisk(){const r=rk;$('rPt').innerHTML=r.p?`${esc(r.how)}<br><small class="note">${mgrs(r.p.lat,r.p.lon,4).full}</small>`:'–';
- const pad=r.ch?0:demPad;$('rSlope').innerHTML=r.slope==null?'–':r.dem?(r.ch?`~${Math.round(r.near)}° (swisstopo, ~20 m)<br><small class="note">hassas model, pay eklenmez · ~180 m ölçek ~${Math.round(r.wide)}° (bilgi)</small>`:`~${Math.round(r.near)}° → değerlendirme ${Math.round(r.near+demPad)}°<br><small class="note">Copernicus yakın ölçek (~180 m) ~${Math.round(r.near)}° + ${demPad}° pay · geniş ölçek (~360 m) ~${Math.round(r.wide)}° (bilgi)</small>`):`~${Math.round(r.slope)}° (${esc(r.src)})`;$('rAsp').textContent=r.asp!=null?`${Math.round(r.asp)}° ${dn(r.asp)}`:'–';$('rZ').textContent=r.z!=null?Math.round(r.z)+' m':'–';
+ const np=noPad(r.sk);$('rSlope').innerHTML=r.slope==null?'–':r.dem?(np?`~${Math.round(r.near)}° (${SRCL[r.sk]})<br><small class="note">hassas model, pay eklenmez · 90 m aralıklı geniş ölçek ~${Math.round(r.wide)}° (bilgi)</small>`:`~${Math.round(r.near)}° → değerlendirme ${Math.round(r.near+demPad)}°<br><small class="note">${SRCL[r.sk]}: ~${Math.round(r.near)}° + ${demPad}° pay · geniş ölçek ~${Math.round(r.wide)}° (bilgi)</small>`):`~${Math.round(r.slope)}° (${esc(r.src)})`;$('rAsp').textContent=r.asp!=null?`${Math.round(r.asp)}° ${dn(r.asp)}`:'–';$('rZ').textContent=r.z!=null?Math.round(r.z)+' m':'–';
  if(r.slope==null){$('rOut').className='risk none';$('rOut').textContent='Bir nokta seç: bulunduğun yer, hedef ya da haritada dokunduğun nokta. Ya da telefonla eğimi ölç.';return}
- const L2=effLvl(r.asp,r.z),[c,t]=grm(L2,r.slope+(r.dem&&!r.ch?demPad:0));$('rOut').className='risk '+c;$('rOut').textContent=t+(L2!==lvl?` (Bakı ya da yükseklik bültende kritik değil: bir alt seviye, ${L2}, ile değerlendirildi.)`:'')}
+ const L2=effLvl(r.asp,r.z),[c,t]=grm(L2,r.slope+(r.dem&&!noPad(r.sk)?demPad:0));$('rOut').className='risk '+c;$('rOut').textContent=t+(L2!==lvl?` (Bakı ya da yükseklik bültende kritik değil: bir alt seviye, ${L2}, ile değerlendirildi.)`:'')}
 async function riskFor(p,how){rk={p,src:'arazi modeli',slope:null,asp:null,z:null,how,wide:null};renderRisk();$('rOut').textContent='Arazi verisi alınıyor…';
- try{const r=await slopeAt(p);Object.assign(rk,{slope:r.slope,near:r.slope,wide:r.wide,asp:r.asp,z:r.z,dem:true,ch:r.src==='ch',src:r.src==='ch'?'swisstopo':'Copernicus'});renderRisk();return r}catch(e){demErr(e);renderRisk();return null}}
+ try{const r=await slopeAt(p);Object.assign(rk,{slope:r.slope,near:r.slope,wide:r.wide,asp:r.asp,z:r.z,dem:true,sk:r.src,src:SRCL[r.src]});renderRisk();return r}catch(e){demErr(e);renderRisk();return null}}
 $('rHere').onclick=()=>{if(S.src==='none'){toast('Önce GPS konumu gelmeli');return}riskFor({lat:S.lat,lon:S.lon},'Bulunduğum yer')};
 $('rTgt').onclick=()=>{if(!S.tgt){toast('Önce hedef ayarla');return}riskFor({lat:S.tgt.lat,lon:S.tgt.lon},'Hedef')};
 $('rTap').onclick=()=>{if(!lastTap){toast('Önce haritada bir noktaya dokun');return}riskFor(lastTap,'Haritada dokunulan nokta')};
@@ -1428,27 +1492,30 @@ $('casp').innerHTML=ASP.map(a=>`<button type="button" data-v="${a}" aria-pressed
 $('casp').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.v;critAsp=critAsp.includes(a)?critAsp.filter(x=>x!==a):[...critAsp,a];store.set('v2_casp',critAsp);b.setAttribute('aria-pressed',critAsp.includes(a));renderRisk();if(RR)scoreRoute()};
 const asp8=a=>ASP[Math.round(a/45)%8];
 /* Elverişli bakı (bültende kritik verilmeyen) → bir alt seviye kabul edilir (SAC/SLF GRM notu) */
-$('useCH').checked=useCH;$('useCH').onchange=()=>{useCH=$('useCH').checked;store.set('v2_usech',useCH)};
+$('useMT').checked=useMT;$('useMT').onchange=()=>{useMT=$('useMT').checked;store.set('v2_usemt',useMT)};$('useCH').checked=useCH;$('useCH').onchange=()=>{useCH=$('useCH').checked;store.set('v2_usech',useCH)};
 let demPad=store.get('v2_pad',5);$('demPad').value=demPad;$('demPad').oninput=()=>{demPad=Math.max(0,Math.min(15,+$('demPad').value||0));store.set('v2_pad',demPad);renderRisk();if(RR)scoreRoute()};
 let critEl=store.get('v2_cel',null);$('critEl').value=critEl??'';$('critEl').oninput=()=>{const v=$('critEl').value.trim();critEl=v===''?null:+v;store.set('v2_cel',critEl);renderRisk();if(RR)scoreRoute()};
 /* Bültende kritik verilmeyen bakı ya da kritik yüksekliğin altı → elverişli yamaç: bir alt seviye (en fazla bir kez) */
 const effLvl=(asp,z)=>{const fav=(critAsp.length&&asp!=null&&!critAsp.includes(asp8(asp)))||(critEl!=null&&z!=null&&z<critEl);return fav?Math.max(1,lvl-1):lvl};
-function scoreRoute(){if(!RR)return;const n=RR.s.length,len=RR.step;let g=0,o=0,r=0;RR.s.forEach(s=>{const L2=effLvl(s.asp,s.z);s.cls=grm(L2,s.slope+(RR.ch?0:demPad))[0];s.lv=L2;if(s.cls==='red')r+=len;else if(s.cls==='orange')o+=len;else g+=len});
+function scoreRoute(){if(!RR)return;const n=RR.s.length,len=RR.step;let g=0,o=0,r=0;RR.s.forEach(s=>{const L2=effLvl(s.asp,s.z);s.cls=grm(L2,s.slope+(s.np?0:demPad))[0];s.lv=L2;if(s.cls==='red')r+=len;else if(s.cls==='orange')o+=len;else g+=len});
  const mx=Math.max(...RR.s.map(s=>s.slope)),all=r>=50?'red':r+o>=50?'orange':'green',lab={red:'Yüksek risk',orange:'Dikkat',green:'Görece düşük risk'}[all];
  const crux=[];let cur=null;RR.s.forEach((s,i)=>{if(s.cls==='red'||s.cls==='orange'){if(!cur)cur={a:i,b:i,mx:s.slope,c:s.cls};else{cur.b=i;cur.mx=Math.max(cur.mx,s.slope);if(s.cls==='red')cur.c='red'}}else if(cur){crux.push(cur);cur=null}});if(cur)crux.push(cur);
  crux.sort((a,b)=>b.mx-a.mx);
- $('rrOut').className='risk '+all;$('rrOut').innerHTML=`${lab} · ${esc(RR.name)} · seviye ${lvl}${critAsp.length?' · kritik bakılar: '+critAsp.join(', '):''}${critEl!=null?' · kritik yükseklik '+critEl+' m üstü':''} · ${RR.ch?'swisstopo ~20 m, pay yok':'Copernicus + '+demPad+'° pay'}`;
+ $('rrOut').className='risk '+all;$('rrOut').innerHTML=`${lab} · ${esc(RR.name)} · seviye ${lvl}${critAsp.length?' · kritik bakılar: '+critAsp.join(', '):''}${critEl!=null?' · kritik yükseklik '+critEl+' m üstü':''} · ${RR.lab}`;
  $('rrStats').innerHTML=[['Uzunluk',fmtD(RR.L||n*len)],['Kırmızı',fmtD(r)],['Turuncu',fmtD(o)],['Yeşil / düşük eğim',fmtD(g)],['En dik nokta',`~${Math.round(mx)}°`],['Kritik bölüm',crux.length]].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
  $('rrCrux').innerHTML=crux.slice(0,5).map((c,k)=>{const s=RR.s[Math.floor((c.a+c.b)/2)];return`<li><span><b style="color:${c.c==='red'?'#d6402b':'#c56a00'}">${k+1}.</b> ${fmtD(RR.s[c.a].d)}–${fmtD(RR.s[c.b].d+len)} · ~${Math.round(c.mx)}° · ${asp8(s.asp)} bakı</span><button class="gh sm" data-ci="${Math.floor((c.a+c.b)/2)}">Haritada</button></li>`}).join('')||'<li class="note">Kritik bölüm yok</li>';
  drawRR()}
-function drawRR(){if(!LR)return;LR.clearLayers();if(!RR)return;const C={red:'#d6402b',orange:'#ff7a1a',green:'#2e9e5b'};for(let i=0;i<RR.s.length-1;i++){const a=RR.s[i],b=RR.s[i+1];L.polyline([[a.lat,a.lon],[b.lat,b.lon]],{color:C[a.cls],weight:7,opacity:.85}).bindTooltip(`~${Math.round(a.slope)}°${RR.ch?' (swisstopo)':' (+'+demPad+'° pay)'} · ${asp8(a.asp)} · seviye ${a.lv}`).addTo(LR)}}
+function drawRR(){if(!LR)return;LR.clearLayers();if(!RR)return;const C={red:'#d6402b',orange:'#ff7a1a',green:'#2e9e5b'};for(let i=0;i<RR.s.length-1;i++){const a=RR.s[i],b=RR.s[i+1];L.polyline([[a.lat,a.lon],[b.lat,b.lon]],{color:C[a.cls],weight:7,opacity:.85}).bindTooltip(`~${Math.round(a.slope)}°${a.np?' (hassas model)':' (+'+demPad+'° pay)'} · ${asp8(a.asp)} · seviye ${a.lv}`).addTo(LR)}}
 $('rrCrux').onclick=e=>{const b=e.target.closest('button[data-ci]');if(!b||!LM)return;const s=RR.s[+b.dataset.ci];location.hash='harita';LM.setView([s.lat,s.lon],16);follow=false;updFollow()};
 $('rrBtn').onclick=async()=>{let poly=null,name='';const src=$('rrSrc').value;
  if(src==='rte'&&S.route)poly=S.route.pts,name=S.route.name;else if(src==='trk'&&S.track.length>1)poly=S.track,name='kayıtlı iz';else if(src==='ms'&&MS.pts.length>1)poly=MS.pts,name='ölçüm hattı';else if(src==='tgt'&&S.tgt)poly=[[S.lat,S.lon],[S.tgt.lat,S.tgt.lon]],name='hedefe düz hat';
  if(!poly){toast('Seçilen kaynak boş');return}const L0=polyLen(poly);if(L0>30000){toast('Rota 30 km\'den uzun; parçalara böl');return}
+ if(useMT){$('rrBtn').disabled=true;$('rrBtn').textContent='Mapterhorn karoları…';try{const step=Math.max(30,L0/250),sm=resample(poly,step),G=await mtGroups(sm,(p,h)=>horn9(p,h?10:30)),nh=G.filter(g=>g.hr).length;
+  RR={name,step,L:L0,lab:nh===G.length?SRCL.mt+', pay yok':nh?`Mapterhorn: ${Math.round(nh/G.length*100)}% yüksek çözünürlük (pay yok), kalanı 30 m + ${demPad}° pay`:SRCL.mt30+' + '+demPad+'° pay',s:sm.map((p,i)=>{const h=hornCalc(G[i].z,G[i].hr?10:30);return{...p,slope:h.slope,asp:h.asp,z:h.z,np:G[i].hr}})};scoreRoute();OV.rr=1;lmUpdate();$('rrBtn').disabled=false;$('rrBtn').textContent='Rotanın riskini hesapla';return}
+  catch(e){toast('Mapterhorn alınamadı, diğer kaynak deneniyor')}}
  const ch=chOK(poly.map(p=>({lat:p[0],lon:p[1]}))),step=ch?Math.max(50,L0/80):Math.max(60,L0/120),sm=resample(poly,step),hd=ch?10:90,pts=[];sm.forEach(p=>pts.push(...horn9(p,hd)));
  $('rrBtn').disabled=true;$('rrBtn').textContent='Hesaplanıyor…';
- try{const z=ch?await demCH(pts,(d,n)=>{$('rrBtn').textContent=`swisstopo ${d}/${n}`}).catch(()=>{toast('swisstopo alınamadı');throw new Error('swisstopo')}):await demCop(pts);RR={name,step,L:L0,ch,s:sm.map((p,i)=>{const h=hornCalc(z.slice(i*9,i*9+9),hd);return{...p,slope:h.slope,asp:h.asp,z:h.z}})};scoreRoute();OV.rr=1;lmUpdate()}catch(e){demErr(e)}
+ try{const z=ch?await demCH(pts,(d,n)=>{$('rrBtn').textContent=`swisstopo ${d}/${n}`}).catch(()=>{toast('swisstopo alınamadı');throw new Error('swisstopo')}):await demCop(pts);RR={name,step,L:L0,lab:ch?SRCL.ch+', pay yok':SRCL.cop+' + '+demPad+'° pay',s:sm.map((p,i)=>{const h=hornCalc(z.slice(i*9,i*9+9),hd);return{...p,slope:h.slope,asp:h.asp,z:h.z,np:ch}})};scoreRoute();OV.rr=1;lmUpdate()}catch(e){demErr(e)}
  $('rrBtn').disabled=false;$('rrBtn').textContent='Rotanın riskini hesapla'};
 
 /* ---------- başlat ---------- */
