@@ -867,7 +867,8 @@ html.dk .lmap .leaflet-tile-pane{filter:brightness(.78) contrast(1.08)}html.dk .
   <div><b>Arazi yüksekliği</b><span id="rZ">–</span></div>
  </div>
  <div class="note" style="margin-top:8px">Bültendeki kritik bakılar (seçilmezse tüm bakılar kritik sayılır)</div><div class="seg" id="casp"></div>
- <label class="f" style="margin-top:8px;max-width:260px">Arazi modeli eğim güvenlik payı (°)<input id="demPad" type="number" inputmode="numeric" min="0" max="15" value="5"></label>
+ <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:600"><input type="checkbox" id="useCH" style="width:20px;min-height:20px">İsviçre ve çevresinde swisstopo hassas modelini kullan (~20 m ölçek, pay eklenmez)</label>
+ <label class="f" style="margin-top:8px;max-width:260px">Arazi modeli eğim güvenlik payı (°, yalnızca Copernicus)<input id="demPad" type="number" inputmode="numeric" min="0" max="15" value="5"></label>
  <p class="note">Royal Walk testinde swisstopo'nun hassas modeline göre 90 m ölçekli eğim ±3° doğru çıktı, ama 10 m'lik yerel eğim 5–9° daha dikti. Değerlendirme arazi modeli eğimine bu payı ekler; telefonla ölçülen eğime pay eklenmez.</p>
  <label class="f" style="margin-top:8px;max-width:260px">Bültendeki kritik yükseklik: bunun üstü (m, boşsa tüm yükseklikler)<input id="critEl" type="number" inputmode="numeric" placeholder="ör. 2200"></label>
  <div class="risk none" id="rOut">Bir nokta seç: bulunduğun yer, hedef ya da haritada dokunduğun nokta.</div>
@@ -1209,17 +1210,31 @@ $('thBtn').onclick=()=>{theme=THS[(THS.indexOf(theme)+1)%3];store.set('v2_theme'
 if(mq.addEventListener)mq.addEventListener('change',applyTheme);
 /* ---------- arazi yüksekliği (Copernicus DEM 90 m, Open-Meteo) ---------- */
 const demC=store.get('v2_dem',{}),dk=(la,lo)=>la.toFixed(4)+','+lo.toFixed(4);
-async function dem(pts){const need=[...new Set(pts.map(p=>dk(p.lat,p.lon)))].filter(k=>demC[k]==null);
+/* İsviçre ve ~100 km çevresi: swisstopo yükseklik servisi (CH içinde swissALTI3D, dışında swissALTIRegio 10 m). Nokta başına bir istek. */
+const inCH=(la,lo)=>la>45.81&&la<47.82&&lo>5.95&&lo<10.5;let useCH=store.get('v2_usech',true);
+const lv95=(la,lo)=>{const p=(la*3600-169028.66)/1e4,l=(lo*3600-26782.5)/1e4;return[2600072.37+211455.93*l-10938.51*l*p-0.36*l*p*p-44.54*l*l*l,1200147.07+308807.95*p+3745.25*l*l+76.63*p*p-194.56*l*l*p+119.79*p*p*p]};
+const chKey=(la,lo)=>'c'+la.toFixed(6)+','+lo.toFixed(6);
+async function demCH(pts,prog){const need=[...new Set(pts.map(p=>chKey(p.lat,p.lon)))].filter(k=>demC[k]==null);let i=0,done=0,fail=0;
+ const w=async()=>{while(i<need.length){const k=need[i++],[la,lo]=k.slice(1).split(',').map(Number),[e,n]=lv95(la,lo);
+  try{const r=await fetch(`https://api3.geo.admin.ch/rest/services/height?easting=${e.toFixed(1)}&northing=${n.toFixed(1)}&sr=2056`);if(!r.ok)throw 0;const v=+(await r.json()).height;if(isNaN(v))throw 0;demC[k]=v}catch(_){fail++}
+  done++;if(prog&&done%20===0)prog(done,need.length)}};
+ await Promise.all(Array.from({length:6},w));if(fail>need.length*.1)throw new Error('swisstopo yanıt vermedi');
+ const ks=Object.keys(demC);if(ks.length>8000)ks.slice(0,ks.length-6000).forEach(k=>delete demC[k]);store.set('v2_dem',demC);
+ const out=pts.map(p=>demC[chKey(p.lat,p.lon)]);if(out.some(v=>v==null))throw new Error('swisstopo eksik');return out}
+const chOK=pts=>useCH&&pts.length&&pts.every(p=>inCH(p.lat,p.lon));
+async function demCop(pts){const need=[...new Set(pts.map(p=>dk(p.lat,p.lon)))].filter(k=>demC[k]==null);
  for(let i=0;i<need.length;i+=100){const ch=need.slice(i,i+100),la=ch.map(k=>k.split(',')[0]).join(','),lo=ch.map(k=>k.split(',')[1]).join(',');
   const r=await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${la}&longitude=${lo}`);if(!r.ok)throw new Error('DEM '+r.status);const j=await r.json();ch.forEach((k,x)=>{const v=j.elevation&&j.elevation[x];if(v!=null&&!isNaN(v))demC[k]=v})}
  const ks=Object.keys(demC);if(ks.length>5000)ks.slice(0,ks.length-4000).forEach(k=>delete demC[k]);store.set('v2_dem',demC);
  const out=pts.map(p=>demC[dk(p.lat,p.lon)]);if(out.some(v=>v==null))throw new Error('DEM eksik');return out}
+async function dem(pts,prog){if(chOK(pts)){try{return await demCH(pts,prog)}catch(e){toast('swisstopo alınamadı, Copernicus kullanılıyor')}}return demCop(pts)}
 const demErr=e=>toast(navigator.onLine?'Arazi verisi alınamadı ('+(e.message||e)+')':'Arazi verisi için internet gerekir; daha önce hesaplanan yerler çevrimdışı açılır');
 /* Horn 3×3 yöntemi: 9 noktalık düzlem uydurma; tek yönlü farka göre çok daha kararlı */
 function horn9(p,d){const o=[];for(const dy of[1,0,-1])for(const dx of[-1,0,1]){const a=dest(p.lat,p.lon,0,dy*d);o.push(dest(a.lat,a.lon,90,dx*d))}return o}
 function hornCalc(z,d){const[a,b,c,dd,e,f,g,hh,i]=z,gx=((c+2*f+i)-(a+2*dd+g))/(8*d),gy=((a+2*b+c)-(g+2*hh+i))/(8*d);return{z:e,slope:Math.atan(Math.hypot(gx,gy))/rad,asp:(Math.atan2(-gx,-gy)/rad+360)%360}}
 /* Not: Open-Meteo DEM enterpolasyon yapmaz (hücre ~65×93 m, en yakın hücre). 45 m aralık aynı hücreye düşer; en az 90 m kullanılır (saha testi 03.12.2026). */
-async function slopeAt(p){const A=horn9(p,90),B=horn9(p,180),z=await dem([...A,...B]),n=hornCalc(z.slice(0,9),90),w=hornCalc(z.slice(9),180);return{...n,wide:w.slope,wideAsp:w.asp}}
+async function slopeAt(p){if(chOK([p])){try{const A=horn9(p,10),B=horn9(p,90),z=await demCH([...A,...B]),n=hornCalc(z.slice(0,9),10),w=hornCalc(z.slice(9),90);return{...n,wide:w.slope,wideAsp:w.asp,src:'ch'}}catch(_){toast('swisstopo alınamadı, Copernicus kullanılıyor')}}
+ const A=horn9(p,90),B=horn9(p,180),z=await demCop([...A,...B]),n=hornCalc(z.slice(0,9),90),w=hornCalc(z.slice(9),180);return{...n,wide:w.slope,wideAsp:w.asp,src:'cop'}}
 const sCol=a=>{a=Math.abs(a);return a>=45?'#7b2d8e':a>=40?'#d6402b':a>=35?'#ff7a1a':a>=30?'#e0b000':null};
 /* ---------- harita (Leaflet) ---------- */
 let LM=null,LG=null,LS=null,LP=null,follow=true,baseK=store.get('v2_base','topo'),OV=Object.assign({trk:1,wpt:1,avl:1,tgt:1,brg:1,slp:1,rte:1,rr:1},store.get('v2_ov',{})),lastTap=null,slopeG=store.get('v2_slope',null),fitted=false,topoFail=false;
@@ -1282,7 +1297,7 @@ function tapPopup(ll){lastTap={lat:ll.lat,lon:ll.lng};const d=dist(S.lat,S.lon,l
  $('rTap').disabled=false}
 function onPopBtn(e){const b=e.target.closest('[data-a]');if(!b||!lastTap)return;const a=b.dataset.a,p={...lastTap};
  if(a==='tgt'){setTgtPt(p,'haritadan');LM.closePopup()}else if(a==='wpt'){addW({...p,alt:null},'Diğer','haritadan');LM.closePopup()}
- else if(a==='slope'){riskFor(p,'haritada dokunulan nokta').then(r=>{const el=$('popSl');if(el&&r)el.innerHTML=`Eğim ~${Math.round(r.slope)}° (geniş ~${Math.round(r.wide)}°) · bakı ${dn(r.asp)} · ${Math.round(r.z)} m <a href="#risk">risk →</a>`})}}
+ else if(a==='slope'){riskFor(p,'haritada dokunulan nokta').then(r=>{const el=$('popSl');if(el&&r)el.innerHTML=`Eğim ~${Math.round(r.slope)}° (${r.src==='ch'?'swisstopo':'Copernicus +'+demPad+'° pay'}) · bakı ${dn(r.asp)} · ${Math.round(r.z)} m <a href="#risk">risk →</a>`})}}
 $('lmap').addEventListener('change',e=>{const s=e.target.closest('select[data-a=avl]');if(!s||!s.value||!lastTap)return;S.avl.p[s.value]={...lastTap,alt:null,how:'harita'};saveAvl();toast('Çığ kaydına eklendi');LM.closePopup()});
 function drawSlope(){if(!LS)return;LS.clearLayers();$('slopeLg').style.opacity=slopeG&&OV.slp?1:.5;if(!OV.slp||!slopeG)return;const sp=slopeG.sp;
  slopeG.cells.forEach(c=>{const col=sCol(c.s);if(!col)return;const dLa=sp/2/111320,dLo=sp/2/(111320*Math.cos(c.p.lat*rad));
@@ -1351,11 +1366,11 @@ function grm(l,s){if(s==null)return['none','Eğim bilinmiyor'];s=Math.abs(s);
  if(s>=c-5)return['orange',`Dikkat: ${c}° sınırına yakın. Yamacın en dik bölümünü, bakıyı ve bültendeki kritik yükseklikleri kontrol et.`];
  return['green',`GRM'ye göre görece uygun (${c}° altı). Kar gözlemi ve yerel işaretler yine esastır.`]}
 function renderRisk(){const r=rk;$('rPt').innerHTML=r.p?`${esc(r.how)}<br><small class="note">${mgrs(r.p.lat,r.p.lon,4).full}</small>`:'–';
- $('rSlope').innerHTML=r.slope==null?'–':r.dem?`~${Math.round(r.near)}° → değerlendirme ${Math.round(r.near+demPad)}°<br><small class="note">yakın ölçek (~180 m) ~${Math.round(r.near)}° + ${demPad}° pay · geniş ölçek (~360 m) ~${Math.round(r.wide)}° (bilgi)</small>`:`~${Math.round(r.slope)}° (${esc(r.src)})`;$('rAsp').textContent=r.asp!=null?`${Math.round(r.asp)}° ${dn(r.asp)}`:'–';$('rZ').textContent=r.z!=null?Math.round(r.z)+' m':'–';
+ const pad=r.ch?0:demPad;$('rSlope').innerHTML=r.slope==null?'–':r.dem?(r.ch?`~${Math.round(r.near)}° (swisstopo, ~20 m)<br><small class="note">hassas model, pay eklenmez · ~180 m ölçek ~${Math.round(r.wide)}° (bilgi)</small>`:`~${Math.round(r.near)}° → değerlendirme ${Math.round(r.near+demPad)}°<br><small class="note">Copernicus yakın ölçek (~180 m) ~${Math.round(r.near)}° + ${demPad}° pay · geniş ölçek (~360 m) ~${Math.round(r.wide)}° (bilgi)</small>`):`~${Math.round(r.slope)}° (${esc(r.src)})`;$('rAsp').textContent=r.asp!=null?`${Math.round(r.asp)}° ${dn(r.asp)}`:'–';$('rZ').textContent=r.z!=null?Math.round(r.z)+' m':'–';
  if(r.slope==null){$('rOut').className='risk none';$('rOut').textContent='Bir nokta seç: bulunduğun yer, hedef ya da haritada dokunduğun nokta. Ya da telefonla eğimi ölç.';return}
- const L2=effLvl(r.asp,r.z),[c,t]=grm(L2,r.slope+(r.dem?demPad:0));$('rOut').className='risk '+c;$('rOut').textContent=t+(L2!==lvl?` (Bakı ya da yükseklik bültende kritik değil: bir alt seviye, ${L2}, ile değerlendirildi.)`:'')}
+ const L2=effLvl(r.asp,r.z),[c,t]=grm(L2,r.slope+(r.dem&&!r.ch?demPad:0));$('rOut').className='risk '+c;$('rOut').textContent=t+(L2!==lvl?` (Bakı ya da yükseklik bültende kritik değil: bir alt seviye, ${L2}, ile değerlendirildi.)`:'')}
 async function riskFor(p,how){rk={p,src:'arazi modeli',slope:null,asp:null,z:null,how,wide:null};renderRisk();$('rOut').textContent='Arazi verisi alınıyor…';
- try{const r=await slopeAt(p);Object.assign(rk,{slope:r.slope,near:r.slope,wide:r.wide,asp:r.asp,z:r.z,dem:true});renderRisk();return r}catch(e){demErr(e);renderRisk();return null}}
+ try{const r=await slopeAt(p);Object.assign(rk,{slope:r.slope,near:r.slope,wide:r.wide,asp:r.asp,z:r.z,dem:true,ch:r.src==='ch',src:r.src==='ch'?'swisstopo':'Copernicus'});renderRisk();return r}catch(e){demErr(e);renderRisk();return null}}
 $('rHere').onclick=()=>{if(S.src==='none'){toast('Önce GPS konumu gelmeli');return}riskFor({lat:S.lat,lon:S.lon},'Bulunduğum yer')};
 $('rTgt').onclick=()=>{if(!S.tgt){toast('Önce hedef ayarla');return}riskFor({lat:S.tgt.lat,lon:S.tgt.lon},'Hedef')};
 $('rTap').onclick=()=>{if(!lastTap){toast('Önce haritada bir noktaya dokun');return}riskFor(lastTap,'Haritada dokunulan nokta')};
@@ -1413,26 +1428,27 @@ $('casp').innerHTML=ASP.map(a=>`<button type="button" data-v="${a}" aria-pressed
 $('casp').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.v;critAsp=critAsp.includes(a)?critAsp.filter(x=>x!==a):[...critAsp,a];store.set('v2_casp',critAsp);b.setAttribute('aria-pressed',critAsp.includes(a));renderRisk();if(RR)scoreRoute()};
 const asp8=a=>ASP[Math.round(a/45)%8];
 /* Elverişli bakı (bültende kritik verilmeyen) → bir alt seviye kabul edilir (SAC/SLF GRM notu) */
+$('useCH').checked=useCH;$('useCH').onchange=()=>{useCH=$('useCH').checked;store.set('v2_usech',useCH)};
 let demPad=store.get('v2_pad',5);$('demPad').value=demPad;$('demPad').oninput=()=>{demPad=Math.max(0,Math.min(15,+$('demPad').value||0));store.set('v2_pad',demPad);renderRisk();if(RR)scoreRoute()};
 let critEl=store.get('v2_cel',null);$('critEl').value=critEl??'';$('critEl').oninput=()=>{const v=$('critEl').value.trim();critEl=v===''?null:+v;store.set('v2_cel',critEl);renderRisk();if(RR)scoreRoute()};
 /* Bültende kritik verilmeyen bakı ya da kritik yüksekliğin altı → elverişli yamaç: bir alt seviye (en fazla bir kez) */
 const effLvl=(asp,z)=>{const fav=(critAsp.length&&asp!=null&&!critAsp.includes(asp8(asp)))||(critEl!=null&&z!=null&&z<critEl);return fav?Math.max(1,lvl-1):lvl};
-function scoreRoute(){if(!RR)return;const n=RR.s.length,len=RR.step;let g=0,o=0,r=0;RR.s.forEach(s=>{const L2=effLvl(s.asp,s.z);s.cls=grm(L2,s.slope+demPad)[0];s.lv=L2;if(s.cls==='red')r+=len;else if(s.cls==='orange')o+=len;else g+=len});
+function scoreRoute(){if(!RR)return;const n=RR.s.length,len=RR.step;let g=0,o=0,r=0;RR.s.forEach(s=>{const L2=effLvl(s.asp,s.z);s.cls=grm(L2,s.slope+(RR.ch?0:demPad))[0];s.lv=L2;if(s.cls==='red')r+=len;else if(s.cls==='orange')o+=len;else g+=len});
  const mx=Math.max(...RR.s.map(s=>s.slope)),all=r>=50?'red':r+o>=50?'orange':'green',lab={red:'Yüksek risk',orange:'Dikkat',green:'Görece düşük risk'}[all];
  const crux=[];let cur=null;RR.s.forEach((s,i)=>{if(s.cls==='red'||s.cls==='orange'){if(!cur)cur={a:i,b:i,mx:s.slope,c:s.cls};else{cur.b=i;cur.mx=Math.max(cur.mx,s.slope);if(s.cls==='red')cur.c='red'}}else if(cur){crux.push(cur);cur=null}});if(cur)crux.push(cur);
  crux.sort((a,b)=>b.mx-a.mx);
- $('rrOut').className='risk '+all;$('rrOut').innerHTML=`${lab} · ${esc(RR.name)} · seviye ${lvl}${critAsp.length?' · kritik bakılar: '+critAsp.join(', '):''}${critEl!=null?' · kritik yükseklik '+critEl+' m üstü':''} · eğim payı +${demPad}°`;
+ $('rrOut').className='risk '+all;$('rrOut').innerHTML=`${lab} · ${esc(RR.name)} · seviye ${lvl}${critAsp.length?' · kritik bakılar: '+critAsp.join(', '):''}${critEl!=null?' · kritik yükseklik '+critEl+' m üstü':''} · ${RR.ch?'swisstopo ~20 m, pay yok':'Copernicus + '+demPad+'° pay'}`;
  $('rrStats').innerHTML=[['Uzunluk',fmtD(RR.L||n*len)],['Kırmızı',fmtD(r)],['Turuncu',fmtD(o)],['Yeşil / düşük eğim',fmtD(g)],['En dik nokta',`~${Math.round(mx)}°`],['Kritik bölüm',crux.length]].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
  $('rrCrux').innerHTML=crux.slice(0,5).map((c,k)=>{const s=RR.s[Math.floor((c.a+c.b)/2)];return`<li><span><b style="color:${c.c==='red'?'#d6402b':'#c56a00'}">${k+1}.</b> ${fmtD(RR.s[c.a].d)}–${fmtD(RR.s[c.b].d+len)} · ~${Math.round(c.mx)}° · ${asp8(s.asp)} bakı</span><button class="gh sm" data-ci="${Math.floor((c.a+c.b)/2)}">Haritada</button></li>`}).join('')||'<li class="note">Kritik bölüm yok</li>';
  drawRR()}
-function drawRR(){if(!LR)return;LR.clearLayers();if(!RR)return;const C={red:'#d6402b',orange:'#ff7a1a',green:'#2e9e5b'};for(let i=0;i<RR.s.length-1;i++){const a=RR.s[i],b=RR.s[i+1];L.polyline([[a.lat,a.lon],[b.lat,b.lon]],{color:C[a.cls],weight:7,opacity:.85}).bindTooltip(`~${Math.round(a.slope)}° (+${demPad}° pay) · ${asp8(a.asp)} · seviye ${a.lv}`).addTo(LR)}}
+function drawRR(){if(!LR)return;LR.clearLayers();if(!RR)return;const C={red:'#d6402b',orange:'#ff7a1a',green:'#2e9e5b'};for(let i=0;i<RR.s.length-1;i++){const a=RR.s[i],b=RR.s[i+1];L.polyline([[a.lat,a.lon],[b.lat,b.lon]],{color:C[a.cls],weight:7,opacity:.85}).bindTooltip(`~${Math.round(a.slope)}°${RR.ch?' (swisstopo)':' (+'+demPad+'° pay)'} · ${asp8(a.asp)} · seviye ${a.lv}`).addTo(LR)}}
 $('rrCrux').onclick=e=>{const b=e.target.closest('button[data-ci]');if(!b||!LM)return;const s=RR.s[+b.dataset.ci];location.hash='harita';LM.setView([s.lat,s.lon],16);follow=false;updFollow()};
 $('rrBtn').onclick=async()=>{let poly=null,name='';const src=$('rrSrc').value;
  if(src==='rte'&&S.route)poly=S.route.pts,name=S.route.name;else if(src==='trk'&&S.track.length>1)poly=S.track,name='kayıtlı iz';else if(src==='ms'&&MS.pts.length>1)poly=MS.pts,name='ölçüm hattı';else if(src==='tgt'&&S.tgt)poly=[[S.lat,S.lon],[S.tgt.lat,S.tgt.lon]],name='hedefe düz hat';
  if(!poly){toast('Seçilen kaynak boş');return}const L0=polyLen(poly);if(L0>30000){toast('Rota 30 km\'den uzun; parçalara böl');return}
- const step=Math.max(60,L0/120),sm=resample(poly,step),pts=[];sm.forEach(p=>pts.push(...horn9(p,90)));
+ const ch=chOK(poly.map(p=>({lat:p[0],lon:p[1]}))),step=ch?Math.max(50,L0/80):Math.max(60,L0/120),sm=resample(poly,step),hd=ch?10:90,pts=[];sm.forEach(p=>pts.push(...horn9(p,hd)));
  $('rrBtn').disabled=true;$('rrBtn').textContent='Hesaplanıyor…';
- try{const z=await dem(pts);RR={name,step,L:L0,s:sm.map((p,i)=>{const h=hornCalc(z.slice(i*9,i*9+9),90);return{...p,slope:h.slope,asp:h.asp,z:h.z}})};scoreRoute();OV.rr=1;lmUpdate()}catch(e){demErr(e)}
+ try{const z=ch?await demCH(pts,(d,n)=>{$('rrBtn').textContent=`swisstopo ${d}/${n}`}).catch(()=>{toast('swisstopo alınamadı');throw new Error('swisstopo')}):await demCop(pts);RR={name,step,L:L0,ch,s:sm.map((p,i)=>{const h=hornCalc(z.slice(i*9,i*9+9),hd);return{...p,slope:h.slope,asp:h.asp,z:h.z}})};scoreRoute();OV.rr=1;lmUpdate()}catch(e){demErr(e)}
  $('rrBtn').disabled=false;$('rrBtn').textContent='Rotanın riskini hesapla'};
 
 /* ---------- başlat ---------- */
