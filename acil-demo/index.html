@@ -94,8 +94,12 @@ pre{background:light-dark(#f2f6f9,#0e1f2d);border-radius:10px;padding:12px;white
 <section id="sos" class="g2">
  <div class="card">
   <h2>SOS</h2>
-  <a class="btn call" href="tel:112">112'yi ara</a>
-  <p class="note">Numara: <b>112</b>. Sesli arama en güvenilir kanaldır; koordinatı yukarıdan oku.</p>
+  <div class="row" style="margin-top:0"><label class="f" style="flex:1 1 200px">Ülke <span id="cAuto" class="note"></span><select id="ctry"></select></label><label style="display:flex;gap:8px;align-items:center;min-height:44px;font-weight:600"><input type="checkbox" id="testM" style="width:22px;min-height:22px">Test modu</label></div>
+  <div class="warn" id="testInfo" hidden><b>Test modu açık:</b> arama butonları kilitli; SMS'in başına "TEST - ACIL DEGIL" eklenir. Acil kişilere deneme mesajı atmak için kullan.</div>
+  <button class="call" id="callBtn" type="button" style="margin-top:10px">112'yi ara</button>
+  <div id="callConf" class="alert" hidden><b>Gerçek bir acil durum mu?</b> Asılsız ihbar ve gereksiz arama Türkiye'de idari para cezası gerektirir; çoğu ülkede de yaptırımı var.<div class="row"><a class="btn call" id="callGo" href="tel:112" style="font-size:22px;min-height:58px;flex:1 1 200px">Evet, acil: ara</a><button class="gh" id="callNo" type="button" style="flex:1 1 120px">Vazgeç</button></div></div>
+  <div id="altNums" class="row"></div>
+  <p class="note" id="callNote"></p>
   <h3>Hızlı bilgi</h3>
   <div class="kv">
    <label class="f">Grup (kişi)<input id="grp" type="number" min="1" value="4" inputmode="numeric"></label>
@@ -114,6 +118,7 @@ pre{background:light-dark(#f2f6f9,#0e1f2d);border-radius:10px;padding:12px;white
   <h3>Acil kişiler</h3>
   <div class="row"><input id="cName" placeholder="Ad" style="flex:1 1 110px"><input id="cTel" placeholder="05xx…" inputmode="tel" style="flex:1 1 130px"><button class="gh sm" id="cAdd">Ekle</button></div>
   <ul class="list" id="cList"></ul>
+  <p class="note">Kişi numaraları uluslararası biçime çevrilir (05xx → +905xx), böylece yurt dışında da SMS gider. Yurt dışında SMS için hattında uluslararası dolaşım açık olmalı.</p>
   <p class="note" id="satNote">iPhone 14 ve üstü: <b>Uydu ile Acil SOS</b> Türkiye'de yok; İtalya, İsviçre, Fransa, Avusturya, Almanya gibi ülkelerde var (Ayarlar'dan demoyu dene). Veri varsa resmi uygulama: Hayat 112 Acil.</p>
  </div>
 </section>
@@ -262,7 +267,7 @@ function renderLoc(){const u=utm(S.lat,S.lon),mg=mgrs(S.lat,S.lon,+$('mgP').valu
  const c=S.acc<=20?'var(--ok)':S.acc<=100?'var(--warn)':'var(--sos)';$('acc').innerHTML=S.acc<999?`<span class="chip" style="background:${c}">±${Math.round(S.acc)} m</span>`:'–';
  $('alt').textContent=S.alt!=null?Math.round(S.alt)+' m':'–';$('spd').textContent=`${(S.speed*3.6).toFixed(1)} km/s${S.course!=null&&S.speed>.5?' · '+Math.round(S.course)+'° '+dn(S.course):''}`;
  $('srcLine').textContent={gps:'Kaynak: cihaz GPS (canlı)',last:'Kaynak: son bilinen konum — GPS bekleniyor',sim:'Kaynak: SİMÜLASYON — gerçek konum değil',none:'GPS bekleniyor… Açık gökyüzünde bekle.'}[S.src];
- $('srcLine').style.color=S.src==='gps'?'var(--ok)':S.src==='sim'?'var(--sos)':'';ageTick();renderMsg();renderNav();renderTrk();renderAvl()}
+ $('srcLine').style.color=S.src==='gps'?'var(--ok)':S.src==='sim'?'var(--sos)':'';ageTick();renderCtry();renderMsg();renderNav();renderTrk();renderAvl()}
 function ageTick(){const s=Math.round((Date.now()-S.t)/1000);$('age').textContent=S.src==='none'?'–':s<60?s+' sn':Math.round(s/60)+' dk'}
 $('mgP').onchange=renderLoc;
 function setPos(p){const prev={lat:S.lat,lon:S.lon};Object.assign(S,p,{t:Date.now()});
@@ -282,11 +287,36 @@ const copy=async(t,ok)=>{try{await navigator.clipboard.writeText(t);toast(ok)}ca
 $('cpyCoord').onclick=()=>copy(`${S.lat.toFixed(5)},${S.lon.toFixed(5)} (${mgrs(S.lat,S.lon,4).full})`,'Koordinat kopyalandı');
 /* ---------- SMS ---------- */
 const ascii=s=>String(s).replace(/ğ/g,'g').replace(/Ğ/g,'G').replace(/ü/g,'u').replace(/Ü/g,'U').replace(/ş/g,'s').replace(/Ş/g,'S').replace(/ı/g,'i').replace(/İ/g,'I').replace(/ö/g,'o').replace(/Ö/g,'O').replace(/ç/g,'c').replace(/Ç/g,'C').replace(/°/g,'').replace(/[^\x20-\x7E\n]/g,'');
-function smsHref(body){const to=store.get('v2_c',[]).map(c=>c.t),b=encodeURIComponent(body);if(IOS)return to.length>1?`sms:/open?addresses=${to.join(',')}&body=${b}`:`sms:${to[0]||''}&body=${b}`;return`sms:${to.join(',')}?body=${b}`}
+function smsHref(body){const to=store.get('v2_c',[]).map(c=>intl(c.t)),b=encodeURIComponent(body);if(IOS)return to.length>1?`sms:/open?addresses=${to.join(',')}&body=${b}`:`sms:${to[0]||''}&body=${b}`;return`sms:${to.join(',')}?body=${b}`}
+/* ---------- ülke ve acil numaralar ---------- */
+const CT={TR:['Türkiye','112',[],'112 Acil Çağrı Merkezi; dağda AFAD/JAK ekiplerini 112 yönlendirir.',[[35.8,42.1,25.6,44.9]]],
+ CH:['İsviçre','112',[['1414','Rega (hava/dağ kurtarma)'],['144','Ambulans; Valais kantonu dağ kurtarma']],'Rega 1414 yalnızca kendi şebekende çalışır; şebeke yoksa 112.',[[45.8,47.8,5.95,10.5]]],
+ AT:['Avusturya','112',[['140','Dağ kurtarma (Bergrettung)'],['144','Ambulans']],'140 yalnızca kendi şebekende çalışır; şebeke yoksa 112.',[[46.4,49.0,9.5,17.2]]],
+ IT:['İtalya','112',[['118','Sağlık / dağ kurtarma (bazı bölgeler)']],'Tek acil numara 112; dağ kurtarmayı (CNSAS) 112 yönlendirir.',[[36.6,47.1,6.6,18.6]]],
+ FR:['Fransa','112',[['15','Sağlık (SAMU)']],'112 dağ bölgelerinde aramayı dağ kurtarma birimine aktarır.',[[42.3,51.1,-5,8.2]]],
+ DE:['Almanya','112',[],'Ayrı dağ numarası yok; Bergwacht 112 ile çağrılır.',[[47.3,55.1,5.9,15.0]]],
+ GE:['Gürcistan','112',[],'Tek acil numara 112.',[[41.0,43.6,40.0,46.7]]],
+ NP:['Nepal','100',[['112','Bazı şebekelerde']],'Polis 100. Trekking acentenin ve sigortanın kurtarma hattını kaydet.',[[26.3,30.5,80.0,88.2]]],
+ US:['ABD / Kanada','911',[['112','911\'e yönlendirilir']],'911; 112 de 911\'e yönlenir.',[[24,72,-170,-52]]],
+ XX:['Diğer','112',[],'112 GSM şebekelerinin çoğunda çalışır; gittiğin ülkenin numarasını önceden öğren.',[]]};
+const ctryAt=(la,lo)=>{for(const k of ['CH','AT','GE','TR','NP','IT','DE','FR','US'])if(CT[k][4].some(([a,b,c,d])=>la>=a&&la<=b&&lo>=c&&lo<=d))return k;return'XX'};
+$('ctry').innerHTML=Object.entries(CT).map(([k,v])=>`<option value="${k}">${v[0]} · ${v[1]}</option>`).join('');
+let ctryMan=store.get('v2_ctry',null);
+function renderCtry(){const auto=S.src==='none'?null:ctryAt(S.lat,S.lon),k=ctryMan||auto||'TR',c=CT[k],test=$('testM').checked;$('ctry').value=k;
+ $('cAuto').textContent=ctryMan?'(elle seçildi)':auto?'(konuma göre tahmin)':'';
+ $('callBtn').textContent=test?'Test modu: arama kilitli':c[1]+"'yi ara";$('callBtn').disabled=test;$('callBtn').style.opacity=test?.5:1;$('callGo').href='tel:'+c[1];$('callGo').textContent='Evet, acil: '+c[1]+' ara';
+ $('altNums').innerHTML=c[2].map(([n,l])=>`<button type="button" class="gh sm" data-n="${n}" ${test?'disabled':''}>${n} · ${esc(l)}</button>`).join('');
+ $('callNote').innerHTML=`<b>${esc(c[0])}:</b> ${esc(c[3])} Sesli arama en güvenilir kanaldır; koordinatı yukarıdan oku.`;$('testInfo').hidden=!test;if(test)$('callConf').hidden=true}
+$('ctry').onchange=()=>{const a=S.src==='none'?null:ctryAt(S.lat,S.lon);ctryMan=$('ctry').value===a?null:$('ctry').value;store.set('v2_ctry',ctryMan);renderCtry()};
+$('testM').onchange=()=>{renderCtry();renderMsg();renderAvl()};
+$('callBtn').onclick=()=>{$('callGo').href='tel:'+CT[$('ctry').value][1];$('callGo').textContent='Evet, acil: '+CT[$('ctry').value][1]+' ara';$('callConf').hidden=false;$('callConf').scrollIntoView({block:'center'})};
+$('altNums').onclick=e=>{const b=e.target.closest('button[data-n]');if(!b)return;$('callGo').href='tel:'+b.dataset.n;$('callGo').textContent='Evet, acil: '+b.dataset.n+' ara';$('callConf').hidden=false};
+$('callNo').onclick=()=>{$('callConf').hidden=true};$('callGo').addEventListener('click',()=>setTimeout(()=>{$('callConf').hidden=true},500));
+const intl=t=>{t=String(t).replace(/[^\d+]/g,'');if(t.startsWith('00'))return'+'+t.slice(2);if(/^0[1-9]\d{9}$/.test(t))return'+90'+t.slice(1);if(/^5\d{9}$/.test(t))return'+90'+t;return t};
 const segInfo=t=>{const n=t.length;return`${n} karakter · ${n<=160?1:Math.ceil(n/153)} SMS · ASCII (Türkçe karakter sınırı 70'e düşürür)`};
 const segs={evt:['CIG','DUSME','HIPOTERMI','KAYIP','DIGER'],con:['VAR','YOK','BILINMIYOR'],shl:['CADIR VAR','CADIR YOK']},lab={CIG:'Çığ',DUSME:'Düşme',HIPOTERMI:'Hipotermi',KAYIP:'Kayıp',DIGER:'Diğer',VAR:'Var',YOK:'Yok',BILINMIYOR:'Bilinmiyor','CADIR VAR':'Çadır var','CADIR YOK':'Çadır yok'},sel={evt:'CIG',con:'VAR',shl:'CADIR VAR'};
 for(const k in segs){$(k).innerHTML=segs[k].map(v=>`<button type="button" data-v="${v}" aria-pressed="${sel[k]===v}">${lab[v]}</button>`).join('');$(k).onclick=e=>{const b=e.target.closest('button');if(!b)return;sel[k]=b.dataset.v;$(k).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderMsg()}}
-function msgText(){const d=new Date(S.t),p=n=>String(n).padStart(2,'0'),m=mgrs(S.lat,S.lon,4);return ascii(`SOS DAG KAZASI
+function msgText(){const d=new Date(S.t),p=n=>String(n).padStart(2,'0'),m=mgrs(S.lat,S.lon,4);return ascii(`${$('testM').checked?'TEST - ACIL DEGIL\n':''}SOS DAG KAZASI
 ${S.lat.toFixed(5)},${S.lon.toFixed(5)} (+-${Math.round(Math.min(S.acc,999))}m)${S.alt!=null?' '+Math.round(S.alt)+'m':''}
 ${m.full}
 ${p(d.getDate())}.${p(d.getMonth()+1)} ${p(d.getHours())}:${p(d.getMinutes())}
@@ -298,7 +328,7 @@ function renderMsg(){const t=msgText();$('msg').textContent=t;$('msgInfo').textC
 $('smsLink').onclick=()=>{$('smsHelp').style.borderLeftColor='var(--sos)';setTimeout(()=>toast('Gönder\'e bastın mı? Gitmediyse sinyal ara ve tekrar dene.'),1500)};
 $('cpyMsg').onclick=()=>copy(msgText(),'Mesaj kopyalandı');
 $('lnkBtn').onclick=()=>copy(`https://www.google.com/maps?q=${S.lat.toFixed(5)},${S.lon.toFixed(5)}`,'Harita linki kopyalandı (alıcıda internet gerekir)');
-function renderC(){const c=store.get('v2_c',[]);$('cList').innerHTML=c.length?c.map((x,i)=>`<li><span>${esc(x.n)} · ${esc(x.t)}</span><button class="gh sm" data-i="${i}">Sil</button></li>`).join(''):'<li class="note">Henüz kişi yok. Kişiler yalnızca bu telefonda tutulur.</li>';renderMsg();renderAvl()}
+function renderC(){const c=store.get('v2_c',[]);$('cList').innerHTML=c.length?c.map((x,i)=>`<li><span>${esc(x.n)} · ${esc(intl(x.t))}</span><button class="gh sm" data-i="${i}">Sil</button></li>`).join(''):'<li class="note">Henüz kişi yok. Kişiler yalnızca bu telefonda tutulur.</li>';renderMsg();renderAvl()}
 $('cAdd').onclick=()=>{const n=$('cName').value.trim(),t=$('cTel').value.replace(/[^\d+]/g,'');if(!n||t.length<10){toast('Ad ve geçerli numara gir');return}const c=store.get('v2_c',[]);c.push({n,t});store.set('v2_c',c);$('cName').value=$('cTel').value='';renderC();toast('Kişi eklendi; SMS alıcısı olarak kullanılacak')};
 $('cList').onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;const c=store.get('v2_c',[]);c.splice(+b.dataset.i,1);store.set('v2_c',c);renderC()};
 /* ---------- navigasyon ---------- */
@@ -383,7 +413,7 @@ function renderAvl(){const A=S.avl.p;
  const t=avlMsg();$('avlMsg').textContent=t;$('avlInfo').textContent=segInfo(t);$('avlSms').href=smsHref(t)}
 function avlMsg(){const A=S.avl.p,ks=[['crownM','TAC'],['crownL','TAC1'],['crownR','TAC2'],['loss','YAK'],['lsp','LSP'],['toe','TOPUK']].filter(([k])=>A[k]);
  const ms=ks.map(([k,l])=>[l,mgrs(A[k].lat,A[k].lon,4),A[k].alt]),pre=ms.length?ms[0][1].gz+' '+ms[0][1].sq:mgrs(S.lat,S.lon,4).gz+' '+mgrs(S.lat,S.lon,4).sq,same=ms.every(m=>m[1].gz+' '+m[1].sq===pre);
- const L=[`SOS CIG ${same?pre:''}`.trim()];ms.forEach(([l,m,a])=>L.push(`${l} ${same?'':m.gz+' '+m.sq+' '}${m.e} ${m.n}${a!=null?' '+Math.round(a)+'m':''}`));
+ const L=[...($('testM').checked?['TEST - ACIL DEGIL']:[]),`SOS CIG ${same?pre:''}`.trim()];ms.forEach(([l,m,a])=>L.push(`${l} ${same?'':m.gz+' '+m.sq+' '}${m.e} ${m.n}${a!=null?' '+Math.round(a)+'m':''}`));
  const cm=avlCrown();if(cm&&A.toe){const b=brg(cm.lat,cm.lon,A.toe.lat,A.toe.lon);L.push(`AKIS ${Math.round(b)} ${dn(b)}`)}
  L.push(`${$('buried').value} gomulu${$('crownD').value?', kirilma '+$('crownD').value+'cm':''}`);
  if(S.avl.t0){const d=new Date(S.avl.t0),p=n=>String(n).padStart(2,'0');L.push(`Saat ${p(d.getHours())}:${p(d.getMinutes())}'den beri`)}L.push(ascii($('who').value));return ascii(L.join('\n'))}
