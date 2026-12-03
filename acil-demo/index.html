@@ -832,8 +832,9 @@ html.dk .lmap .leaflet-tile-pane{filter:brightness(.78) contrast(1.08)}html.dk .
  <div id="lmap" class="lmap" role="region" aria-label="Harita"></div>
  <button type="button" id="mapClose">Haritayı küçült</button>
  <div class="row"><button type="button" class="gh sm" id="follow">Beni takip et: açık</button><button type="button" class="gh sm" id="fitAll">Hepsini göster</button><button type="button" class="gh sm" id="bigMap">Tam ekran</button><button type="button" class="sm" id="slopeBtn">Bu alanın eğimini hesapla</button></div>
+ <div class="row"><button type="button" class="sm" id="dlBtn">Bu alanı çevrimdışına kaydet</button><span class="note" id="dlInfo"></span></div>
  <div class="lg" id="slopeLg"><span><i style="background:#e0b000"></i>30–35°</span><span><i style="background:#ff7a1a"></i>35–40°</span><span><i style="background:#d6402b"></i>40–45°</span><span><i style="background:#7b2d8e"></i>45°+</span></div>
- <p class="note" id="mapNote">Haritaya dokun: koordinat, uzaklık ve kerteriz görünür; oradan hedef yap, nokta kaydet ya da eğim ve bakı hesapla. Harita altlığı internet ister; daha önce açtığın alanlar çevrimdışı da görünür.</p>
+ <p class="note" id="mapNote">Haritaya dokun: koordinat, uzaklık ve kerteriz görünür; oradan hedef yap, nokta kaydet ya da eğim ve bakı hesapla. Harita altlığı internet ister. Dağa çıkmadan önce bölgeyi açıp "Bu alanı çevrimdışına kaydet"e bas: görünen alan birkaç yakınlaştırma düzeyiyle kaydedilir. iPhone'da Safari ile ana ekrandaki uygulamanın hafızası ayrıdır; kaydı sahada kullanacağın yerden yap.</p>
 </section>
 
 <section id="profil" class="card">
@@ -1195,8 +1196,10 @@ async function dem(pts){const need=[...new Set(pts.map(p=>dk(p.lat,p.lon)))].fil
  const ks=Object.keys(demC);if(ks.length>5000)ks.slice(0,ks.length-4000).forEach(k=>delete demC[k]);store.set('v2_dem',demC);
  const out=pts.map(p=>demC[dk(p.lat,p.lon)]);if(out.some(v=>v==null))throw new Error('DEM eksik');return out}
 const demErr=e=>toast(navigator.onLine?'Arazi verisi alınamadı ('+(e.message||e)+')':'Arazi verisi için internet gerekir; daha önce hesaplanan yerler çevrimdışı açılır');
-async function slopeAt(p,d=90){const n=dest(p.lat,p.lon,0,d),s=dest(p.lat,p.lon,180,d),e=dest(p.lat,p.lon,90,d),w=dest(p.lat,p.lon,270,d);
- const[z0,zn,zs,ze,zw]=await dem([p,n,s,e,w]),gx=(ze-zw)/(2*d),gy=(zn-zs)/(2*d);return{z:z0,slope:Math.atan(Math.hypot(gx,gy))/rad,asp:(Math.atan2(-gx,-gy)/rad+360)%360}}
+/* Horn 3×3 yöntemi: 9 noktalık düzlem uydurma; tek yönlü farka göre çok daha kararlı */
+function horn9(p,d){const o=[];for(const dy of[1,0,-1])for(const dx of[-1,0,1]){const a=dest(p.lat,p.lon,0,dy*d);o.push(dest(a.lat,a.lon,90,dx*d))}return o}
+function hornCalc(z,d){const[a,b,c,dd,e,f,g,hh,i]=z,gx=((c+2*f+i)-(a+2*dd+g))/(8*d),gy=((a+2*b+c)-(g+2*hh+i))/(8*d);return{z:e,slope:Math.atan(Math.hypot(gx,gy))/rad,asp:(Math.atan2(-gx,-gy)/rad+360)%360}}
+async function slopeAt(p){const A=horn9(p,45),B=horn9(p,120),z=await dem([...A,...B]),n=hornCalc(z.slice(0,9),45),w=hornCalc(z.slice(9),120);return{...n,wide:w.slope,wideAsp:w.asp}}
 const sCol=a=>{a=Math.abs(a);return a>=45?'#7b2d8e':a>=40?'#d6402b':a>=35?'#ff7a1a':a>=30?'#e0b000':null};
 /* ---------- harita (Leaflet) ---------- */
 let LM=null,LG=null,LS=null,LP=null,follow=true,baseK=store.get('v2_base','topo'),OV=Object.assign({trk:1,wpt:1,avl:1,tgt:1,brg:1,slp:1},store.get('v2_ov',{})),lastTap=null,slopeG=store.get('v2_slope',null),fitted=false,topoFail=false;
@@ -1211,8 +1214,8 @@ function lmInit(){if(!window.L){$('mapNote').textContent='Harita kütüphanesi y
   etopo:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',{...o,attribution:'Tiles © Esri'}),
   sat:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{...o,attribution:'Tiles © Esri — Esri, Maxar, Earthstar Geographics'}),
   osm:L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{...o,attribution:'© OpenStreetMap katkıcıları'})};
- {const t=LM._B.topo;let ok=0,er=0,tm=null;const fb=()=>{if(topoFail||baseK!=='topo'||ok)return;topoFail=true;setBase('topo');toast('OpenTopoMap yanıt vermiyor; Esri topoğrafik altlığa geçildi')};
-  t.on('loading',()=>{clearTimeout(tm);tm=setTimeout(()=>{if(!ok&&navigator.onLine)fb()},8000)});t.on('tileload',()=>{ok++});t.on('tileerror',()=>{if(++er>=4&&!ok&&navigator.onLine)fb()})}
+ {const t=LM._B.topo;let ok=0,er=0,tm=null;const fb=()=>{if(topoFail||baseK!=='topo'||ok)return;topoFail=true;setBase('topo');toast(navigator.onLine?'OpenTopoMap yanıt vermiyor; Esri topoğrafik altlığa geçildi':'Çevrimdışı: bu alan Topoğrafik altlıkta kayıtlı değil; Esri topoya geçildi')};
+  t.on('loading',()=>{clearTimeout(tm);tm=setTimeout(()=>{if(!ok)fb()},8000)});t.on('tileload',()=>{ok++});t.on('tileerror',()=>{if(++er>=4&&!ok)fb()})}
  LS=L.layerGroup().addTo(LM);LG=L.layerGroup().addTo(LM);setBase(baseK);
  LM.on('dragstart',()=>{if(follow){follow=false;updFollow()}});LM.on('click',e=>tapPopup(e.latlng));LM.on('zoomend',()=>lmUpdate());
  LM.getContainer().addEventListener('click',onPopBtn);drawSlope();lmUpdate()}
@@ -1248,7 +1251,7 @@ function tapPopup(ll){lastTap={lat:ll.lat,lon:ll.lng};const d=dist(S.lat,S.lon,l
  $('rTap').disabled=false}
 function onPopBtn(e){const b=e.target.closest('[data-a]');if(!b||!lastTap)return;const a=b.dataset.a,p={...lastTap};
  if(a==='tgt'){setTgtPt(p,'haritadan');LM.closePopup()}else if(a==='wpt'){addW({...p,alt:null},'Diğer','haritadan');LM.closePopup()}
- else if(a==='slope'){riskFor(p,'haritada dokunulan nokta').then(r=>{const el=$('popSl');if(el&&r)el.innerHTML=`Eğim ~${Math.round(r.slope)}° · bakı ${dn(r.asp)} · ${Math.round(r.z)} m <a href="#risk">risk →</a>`})}}
+ else if(a==='slope'){riskFor(p,'haritada dokunulan nokta').then(r=>{const el=$('popSl');if(el&&r)el.innerHTML=`Eğim ~${Math.round(r.slope)}° (geniş ~${Math.round(r.wide)}°) · bakı ${dn(r.asp)} · ${Math.round(r.z)} m <a href="#risk">risk →</a>`})}}
 $('lmap').addEventListener('change',e=>{const s=e.target.closest('select[data-a=avl]');if(!s||!s.value||!lastTap)return;S.avl.p[s.value]={...lastTap,alt:null,how:'harita'};saveAvl();toast('Çığ kaydına eklendi');LM.closePopup()});
 function drawSlope(){if(!LS)return;LS.clearLayers();$('slopeLg').style.opacity=slopeG&&OV.slp?1:.5;if(!OV.slp||!slopeG)return;const sp=slopeG.sp;
  slopeG.cells.forEach(c=>{const col=sCol(c.s);if(!col)return;const dLa=sp/2/111320,dLo=sp/2/(111320*Math.cos(c.p.lat*rad));
@@ -1259,6 +1262,20 @@ $('slopeBtn').onclick=async()=>{if(!LM)return;const c=LM.getCenter(),N=10,sp=100
   slopeG={sp,cells};store.set('v2_slope',slopeG);OV.slp=1;$('ovs').querySelector('[data-k=slp]').checked=true;drawSlope();const mx=Math.max(...cells.map(c=>c.s));
   toast(`Eğim katmanı hazır: yaklaşık 800×800 m, en dik hücre ~${Math.round(mx)}°`)}catch(e){demErr(e)}
  $('slopeBtn').disabled=false;$('slopeBtn').textContent='Bu alanın eğimini hesapla'};
+
+/* ---------- çevrimdışı alan kaydı ---------- */
+const TC='acildemo-karolar';
+async function tileCount(){try{if(!window.caches)return;const n=(await(await caches.open(TC)).keys()).length;$('dlInfo').textContent=n?`Kayıtlı karo: ${n}`:'Henüz kayıtlı alan yok'}catch(_){}}
+$('dlBtn').onclick=async()=>{if(!LM||!window.caches)return;if(!navigator.onLine){toast('Alan kaydetmek için internet gerekir');return}
+ const k=baseK==='sat'?'sat':'etopo',lay=LM._B[k],bd=LM.getBounds(),z0=Math.round(LM.getZoom()),list=[];
+ const tl=z=>{const a=LM.project(bd.getNorthWest(),z).divideBy(256).floor(),b=LM.project(bd.getSouthEast(),z).divideBy(256).floor(),o=[];for(let x=a.x;x<=b.x;x++)for(let y=a.y;y<=b.y;y++)o.push(L.Util.template(lay._url,{x,y,z,s:'a',r:''}));return o};
+ let zLo=Math.max(8,z0-2),zHi=zLo;for(let z=zLo;z<=Math.min(17,z0+3);z++){const t=tl(z);if(list.length+t.length>700)break;list.push(...t);zHi=z}
+ if(!list.length){toast('Alan çok büyük; biraz yakınlaştır');return}
+ const c=await caches.open(TC);let done=0,fail=0,i=0;$('dlBtn').disabled=true;
+ const work=async()=>{while(i<list.length){const u=list[i++];try{if(!(await c.match(u))){const r=await fetch(u,{mode:'cors'});if(r.ok)await c.put(u,r);else fail++}}catch(_){fail++}done++;if(done%10===0)$('dlInfo').textContent=`Kaydediliyor… ${done}/${list.length}`}};
+ await Promise.all(Array.from({length:6},work));$('dlBtn').disabled=false;await tileCount();
+ toast(`${list.length-fail} karo kaydedildi (${k==='sat'?'Uydu':'Topo (Esri)'}, yakınlaştırma ${zLo}–${zHi})${fail?' · '+fail+' karo alınamadı':''}. Çevrimdışında bu altlığı seç.`);
+ if(baseK!==k&&baseK!=='sat')setBase(k)};
 /* ---------- yükseklik profili ---------- */
 let profSrc='trk',profLine=null;
 $('profSrc').innerHTML=[['trk','İz (GPS)'],['tgt','Hedefe hat (arazi)']].map(([k,l])=>`<button type="button" data-v="${k}" aria-pressed="${k==='trk'}">${l}</button>`).join('');
@@ -1302,11 +1319,11 @@ function grm(l,s){if(s==null)return['none','Eğim bilinmiyor'];s=Math.abs(s);
  if(s>=c-5)return['orange',`Dikkat: ${c}° sınırına yakın. Yamacın en dik bölümünü, bakıyı ve bültendeki kritik yükseklikleri kontrol et.`];
  return['green',`GRM'ye göre görece uygun (${c}° altı). Kar gözlemi ve yerel işaretler yine esastır.`]}
 function renderRisk(){const r=rk;$('rPt').innerHTML=r.p?`${esc(r.how)}<br><small class="note">${mgrs(r.p.lat,r.p.lon,4).full}</small>`:'–';
- $('rSlope').textContent=r.slope!=null?`~${Math.round(r.slope)}° (${r.src})`:'–';$('rAsp').textContent=r.asp!=null?`${Math.round(r.asp)}° ${dn(r.asp)}`:'–';$('rZ').textContent=r.z!=null?Math.round(r.z)+' m':'–';
+ $('rSlope').innerHTML=r.slope==null?'–':r.wide!=null?`~${Math.round(r.slope)}°<br><small class="note">yakın ölçek (90 m) ~${Math.round(r.near)}° · geniş ölçek (240 m) ~${Math.round(r.wide)}° · değerlendirmede diki alınır</small>`:`~${Math.round(r.slope)}° (${esc(r.src)})`;$('rAsp').textContent=r.asp!=null?`${Math.round(r.asp)}° ${dn(r.asp)}`:'–';$('rZ').textContent=r.z!=null?Math.round(r.z)+' m':'–';
  if(r.slope==null){$('rOut').className='risk none';$('rOut').textContent='Bir nokta seç: bulunduğun yer, hedef ya da haritada dokunduğun nokta. Ya da telefonla eğimi ölç.';return}
  const[c,t]=grm(lvl,r.slope);$('rOut').className='risk '+c;$('rOut').textContent=t}
-async function riskFor(p,how){rk={p,src:'arazi modeli',slope:null,asp:null,z:null,how};renderRisk();$('rOut').textContent='Arazi verisi alınıyor…';
- try{const r=await slopeAt(p);Object.assign(rk,{slope:r.slope,asp:r.asp,z:r.z});renderRisk();return r}catch(e){demErr(e);renderRisk();return null}}
+async function riskFor(p,how){rk={p,src:'arazi modeli',slope:null,asp:null,z:null,how,wide:null};renderRisk();$('rOut').textContent='Arazi verisi alınıyor…';
+ try{const r=await slopeAt(p);Object.assign(rk,{slope:Math.max(r.slope,r.wide),near:r.slope,wide:r.wide,asp:r.asp,z:r.z});renderRisk();return r}catch(e){demErr(e);renderRisk();return null}}
 $('rHere').onclick=()=>{if(S.src==='none'){toast('Önce GPS konumu gelmeli');return}riskFor({lat:S.lat,lon:S.lon},'Bulunduğum yer')};
 $('rTgt').onclick=()=>{if(!S.tgt){toast('Önce hedef ayarla');return}riskFor({lat:S.tgt.lat,lon:S.tgt.lon},'Hedef')};
 $('rTap').onclick=()=>{if(!lastTap){toast('Önce haritada bir noktaya dokun');return}riskFor(lastTap,'Haritada dokunulan nokta')};
@@ -1319,13 +1336,13 @@ $('avlDem').onclick=async()=>{const ks=AV.map(a=>a[0]).filter(k=>S.avl.p[k]);if(
 
 /* ---------- başlat ---------- */
 {const l=store.get('v2_last',null)||store.get('sos_last',null);if(l)Object.assign(S,l,{src:'last'})}
-lmInit();renderC();renderW();setTgtPt(parse($('tgt').value));renderLoc();tick();applyTheme();renderRisk();startGPS();wake(true);
+lmInit();tileCount();renderC();renderW();setTgtPt(parse($('tgt').value));renderLoc();tick();applyTheme();renderRisk();startGPS();wake(true);
 setInterval(()=>{ageTick();tick()},1000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(S.pwr==='normal'||S.rec)wake(true);renderLoc()}});
 }
 </script>
 <script>
-if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});
  if(window.caches)caches.keys().then(ks=>ks.filter(k=>k.startsWith('shell-')).forEach(k=>caches.open(k).then(c=>c.match('../index.html').then(m=>m&&m.clone().text().then(t=>{if(t.includes('Acil demo'))fetch('../index.html',{cache:'no-store'}).then(r=>{if(r.ok)c.put('../index.html',r)}).catch(()=>c.delete('../index.html'))}))))).catch(()=>{})}
 </script>
 </body>
