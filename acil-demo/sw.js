@@ -1,5 +1,5 @@
 /* Acil demo — ayrı test sayfası service worker'ı (yalnızca /acil-demo/) */
-const C = 'acil-demo-v10';
+const C = 'acil-demo-v11';
 const T = 'acildemo-karolar'; // harita karoları: görüntülenen alanlar çevrimdışı açılır
 const trim = c => c.keys().then(k => { if (k.length > 5000) return Promise.all(k.slice(0, k.length - 4500).map(x => c.delete(x))); });
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html'])).then(() => self.skipWaiting())));
