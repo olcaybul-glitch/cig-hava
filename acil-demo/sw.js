@@ -1,5 +1,5 @@
 /* Acil demo — ayrı test sayfası service worker'ı (yalnızca /acil-demo/) */
-const C = 'acil-demo-v2';
+const C = 'acil-demo-v3';
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html'])).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('acil-demo-') && k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
