@@ -7,7 +7,7 @@
 <meta name="description" content="Mountain SOS: dağda çevrimdışı konum, SOS mesajı, UTM/MGRS grid, navigasyon, rota eğimi ve çığ riski. Ücretsiz.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Mountain SOS v1.0.1</title>
+<title>Mountain SOS v1.0.2</title>
 <style>[hidden]{display:none!important}/* required styles */
 
 .leaflet-pane,
@@ -747,6 +747,8 @@ pre{background:light-dark(#f2f6f9,#0e1f2d);border-radius:10px;padding:12px;white
 .big{font:700 38px/1 Barlow,Roboto,system-ui,sans-serif}
 .fig{position:relative;height:clamp(300px,62vw,460px);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:light-dark(#f7fafc,#0e1f2d)}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .fbar,.mInfo,.mCtl,.sheet button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,select,textarea{font-size:16px!important}
+html.fullOn .fbar,html.fullOn .mInfo,html.fullOn .gHint,html.fullOn .fab,html.fullOn .undoBar{touch-action:none}html.fullOn body{overscroll-behavior:none}
 .fig.dhF{height:200px;margin-top:8px}.dhG{margin-top:6px}.dhR{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}.dhR i{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}.dhL{flex-basis:100%;padding-left:22px;font-size:13px}.mono{font-family:ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}.tcG{font-size:13px}
 .fa{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
 .fa .card{border-top:6px solid var(--sos);border-radius:0 0 14px 14px}
@@ -788,7 +790,7 @@ html.dk .lmap .leaflet-tile-pane{filter:brightness(.78) contrast(1.08)}html.dk .
 </head>
 <body>
 <header class="top">
- <div class="hrow"><span class="demo">Mountain SOS v1.0.1 · ücretsiz · çevrimdışı</span><a class="thb" href="yasal.html">Yasal · KVKK</a><button type="button" class="thb" id="thBtn">Tema: otomatik</button></div>
+ <div class="hrow"><span class="demo">Mountain SOS v1.0.2 · ücretsiz · çevrimdışı</span><a class="thb" href="yasal.html">Yasal · KVKK</a><button type="button" class="thb" id="thBtn">Tema: otomatik</button></div>
  <h1>Mountain SOS: konum, SOS, yön, çığ kaydı</h1>
  <p class="warn" style="margin:6px 0"><b>Resmi acil servis değildir.</b> Hayati tehlikede önce 112. Uygulama yalnızca konumunu bulur ve senin onayınla SMS/arama açar.</p><p>Onay verdikten sonra GPS takibi başlar. Konum, pusula, harita ve hesaplar internet olmadan çalışır. SMS için hücresel sinyal gerekir.</p>
 </header>
@@ -1023,7 +1025,7 @@ html.dk .lmap .leaflet-tile-pane{filter:brightness(.78) contrast(1.08)}html.dk .
  </div>
 </div>
 
-<footer class="msosF">© 2026 Olcay Bul · Mountain SOS v1.0.1 · <a href="yasal.html">Kullanım şartları · KVKK · Sahiplik</a> · Çığ &amp; Dağ Hava <a href="../">ana uygulama</a></footer>
+<footer class="msosF">© 2026 Olcay Bul · Mountain SOS v1.0.2 · <a href="yasal.html">Kullanım şartları · KVKK · Sahiplik</a> · Çığ &amp; Dağ Hava <a href="../">ana uygulama</a></footer>
 <div class="toast" id="toast" role="status"></div>
 <script>/* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
@@ -1118,7 +1120,7 @@ let pend=null,pendT=null;function onFix(p){const now=Date.now();if(S.src==='gps'
  let speed=c.speed!=null&&!isNaN(c.speed)?c.speed:0,course=c.heading!=null&&!isNaN(c.heading)&&speed>.5?c.heading:null;
  if(cPt){const d=dist(cPt.lat,cPt.lon,c.latitude,c.longitude),dt=(now-cPt.t)/1000;if(d>=Math.max(10,c.accuracy)){if(course==null)course=brg(cPt.lat,cPt.lon,c.latitude,c.longitude);if(!c.speed&&dt>0)speed=d/dt;cPt={lat:c.latitude,lon:c.longitude,t:now}}else if(dt>30){cPt={lat:c.latitude,lon:c.longitude,t:now};if(!c.speed)speed=0}}else cPt={lat:c.latitude,lon:c.longitude,t:now};
  setPos({lat:c.latitude,lon:c.longitude,acc:c.accuracy,alt,src:'gps',speed,course})}
-const MSOS_K='consent.1';function msosGate(){const g=$('msosGate');if(store.get(MSOS_K,null)){startGPS();return}g.hidden=false;$('msosC').onchange=()=>{$('msosGo').disabled=!$('msosC').checked};$('msosGo').onclick=()=>{store.set(MSOS_K,{t:Date.now(),v:'1.0.1'});g.hidden=true;startGPS()}}
+const MSOS_K='consent.1';function msosGate(){const g=$('msosGate');if(store.get(MSOS_K,null)){startGPS();return}g.hidden=false;$('msosC').onchange=()=>{$('msosGo').disabled=!$('msosC').checked};$('msosGo').onclick=()=>{store.set(MSOS_K,{t:Date.now(),v:'1.0.2'});g.hidden=true;startGPS()}}
 function startGPS(){if(!navigator.geolocation){toast('Bu tarayıcı konum desteklemiyor');return}if(wid!=null)navigator.geolocation.clearWatch(wid);
  wid=navigator.geolocation.watchPosition(onFix,e=>{toast(e.code===1?'Konum izni verilmedi: Ayarlar → Gizlilik → Konum Servisleri.':'GPS konum bulamadı ('+(e.message||e.code)+')');if(S.src==='none'){const l=store.get('v2_last',null);if(l){Object.assign(S,l,{src:'last'});renderLoc()}}},{enableHighAccuracy:true,maximumAge:0,timeout:60000})}
 $('gpsBtn').onclick=()=>{startGPS();toast('GPS takibi başlatıldı')};
@@ -1315,7 +1317,7 @@ function renderW(){$('wList').innerHTML=S.wpts.length?S.wpts.map((w,i)=>`<li><sp
 $('wList').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.g){const w=S.wpts[+b.dataset.g];setTgtPt({lat:w.lat,lon:w.lon,alt:w.alt?Math.round(w.alt):null},w.type,1);goSec('nav')}else{S.wpts.splice(+b.dataset.d,1);store.set('v2_wpt',S.wpts);renderW();drawMap()}};
 $('gpx').onclick=()=>{const x=s=>esc(s),wp=[...S.wpts.map(w=>[w.lat,w.lon,w.alt,w.type+(w.note?' - '+w.note:'')]),...AV.filter(([k])=>S.avl.p[k]).map(([k,l])=>[S.avl.p[k].lat,S.avl.p[k].lon,S.avl.p[k].alt,'CIG '+l])].map(([a,b,e,n])=>`<wpt lat="${a.toFixed(6)}" lon="${b.toFixed(6)}">${e!=null?`<ele>${Math.round(e)}</ele>`:''}<name>${x(n)}</name></wpt>`).join('');
  if(!wp&&S.track.length<2){toast('Kaydedilecek iz ya da nokta yok');return}const tr=trkSegs(S.track).map(sg=>'<trkseg>'+sg.map(p=>`<trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}">${p[2]!=null?`<ele>${Math.round(p[2])}</ele>`:''}${p[3]?`<time>${new Date(p[3]).toISOString()}</time>`:''}</trkpt>`).join('')+'</trkseg>').join('');
- const g=`<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Mountain SOS v1.0.1" xmlns="http://www.topografix.com/GPX/1/1">${wp}${tr?`<trk><name>Mountain SOS izi</name>${tr}</trk>`:''}</gpx>`;
+ const g=`<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Mountain SOS v1.0.2" xmlns="http://www.topografix.com/GPX/1/1">${wp}${tr?`<trk><name>Mountain SOS izi</name>${tr}</trk>`:''}</gpx>`;
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([g],{type:'application/gpx+xml'}));a.download='mountain-sos.gpx';document.body.appendChild(a);a.click();a.remove();toast('GPX indirildi')};
 /* ---------- metronom, pil, kontrol ---------- */
 let ac=null,mt=null;$('metro').onclick=()=>{if(mt){clearInterval(mt);mt=null;$('metro').textContent='Metronom 110/dk';return}
@@ -1598,7 +1600,8 @@ $('base').onclick=e=>{const b=e.target.closest('button');if(b)setBase(b.dataset.
 $('ovs').onchange=e=>{const k=e.target.dataset.k;if(!k)return;OV[k]=e.target.checked?1:0;store.set('v2_ov',OV);drawSlope();lmUpdate()};
 $('follow').onclick=()=>setFollow(!follow);
 $('fitAll').onclick=()=>fitAll();
-const setFull=on=>{$('lmap').classList.toggle('full',on);$('mapClose').style.display='none';$('fab').hidden=on;if(LM)LM.attributionControl.setPosition(on?'topright':'bottomright');document.body.style.overflow=on?'hidden':'';if(!on&&FLD.pick)pickEnd();closeSheet();gestureMode();renderCard();setTimeout(()=>{if(!LM)return;LM.invalidateSize();if(follow&&S.src!=='none')LM.panTo([S.lat,S.lon])},80)};
+const VPM=document.querySelector('meta[name=viewport]'),VP0=VPM?VPM.content:'';function vpLock(on){document.documentElement.classList.toggle('fullOn',on);if(VPM)VPM.content=on?'width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover':VP0;if(on&&window.scrollX)window.scrollTo(0,window.scrollY)}
+const setFull=on=>{vpLock(on);$('lmap').classList.toggle('full',on);$('mapClose').style.display='none';$('fab').hidden=on;if(LM)LM.attributionControl.setPosition(on?'topright':'bottomright');document.body.style.overflow=on?'hidden':'';if(!on&&FLD.pick)pickEnd();closeSheet();gestureMode();renderCard();setTimeout(()=>{if(!LM)return;LM.invalidateSize();if(follow&&S.src!=='none')LM.panTo([S.lat,S.lon])},80)};
 $('bigMap').onclick=()=>setFull(true);$('mapClose').onclick=()=>setFull(false);
 function mapItems(){const a=[[S.lat,S.lon]];if(S.tgt)a.push([S.tgt.lat,S.tgt.lon]);S.track.forEach(p=>a.push([p[0],p[1]]));S.wpts.forEach(w=>a.push([w.lat,w.lon]));AV.forEach(([k])=>{const p=S.avl.p[k];if(p)a.push([p.lat,p.lon])});if(S.calc)a.push([S.calc.lat,S.calc.lon]);return a}
 function fitAll(){fitImp()}
