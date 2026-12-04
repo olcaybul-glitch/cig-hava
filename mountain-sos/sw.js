@@ -1,5 +1,5 @@
 /* Mountain SOS service worker'ı (yalnızca /mountain-sos/) */
-const C = 'msos-shell-1.0.0';
+const C = 'msos-shell-1.0.1';
 const T = 'msos-karolar'; // harita karoları: görüntülenen alanlar çevrimdışı açılır
 const trim = c => c.keys().then(k => { if (k.length > 5000) return Promise.all(k.slice(0, k.length - 4500).map(x => c.delete(x))); });
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'yasal.html', 'manifest.webmanifest', 'icon.svg'])).then(() => self.skipWaiting())));
