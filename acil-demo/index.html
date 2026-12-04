@@ -687,8 +687,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
 .pickBox{display:none;position:absolute;left:8px;right:8px;top:8px;z-index:1101;background:var(--card);color:var(--ink);border:2px solid #ff7a1a;border-radius:12px;padding:10px;font-size:14px;box-shadow:0 4px 16px #0005}
 .picking .xhair,.picking .pickBox{display:block}.picking .leaflet-top{top:150px}.picking .fbar,.picking .mInfo{display:none!important}
 .mLeg{position:absolute;right:8px;top:56px;z-index:1000;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.6;max-width:260px;box-shadow:0 2px 10px #0004}
-.lg{display:inline-block;width:22px;margin-right:8px;vertical-align:middle}.lg.dot{width:12px;height:12px;border-radius:50%;background:var(--c);border:2px solid #fff;margin-left:5px;margin-right:13px}
-.lg.ln{height:0;border-top:4px solid var(--c)}.lg.ln.d{border-top-style:dashed}
+.mLeg .lgS{display:inline-block;width:22px;margin-right:8px;vertical-align:middle}.mLeg .lgS.dot{width:12px;height:12px;border-radius:50%;background:var(--c);border:2px solid #fff;margin-left:5px;margin-right:13px}
+.mLeg .lgS.ln{height:0;border-top:4px solid var(--c)}.mLeg .lgS.ln.d{border-top-style:dashed}
 .fbar{display:none;position:absolute;left:0;right:0;bottom:0;z-index:1000;gap:4px;padding:6px;padding-bottom:max(8px,env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);overflow-x:auto}
 .full .fbar{display:flex}.full .leaflet-bottom{bottom:calc(72px + env(safe-area-inset-bottom))}
 .fbar button{flex:1 1 0;min-width:0;min-height:56px;font-size:11.5px;padding:4px 2px;white-space:nowrap;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.1}
@@ -744,6 +744,7 @@ pre{background:light-dark(#f2f6f9,#0e1f2d);border-radius:10px;padding:12px;white
 @media(max-width:600px){.compass{grid-template-columns:minmax(0,1fr)}.compass svg{max-width:230px;margin:auto}}
 .big{font:700 38px/1 Barlow,Roboto,system-ui,sans-serif}
 .fig{position:relative;height:clamp(300px,62vw,460px);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:light-dark(#f7fafc,#0e1f2d)}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig.dhF{height:200px;margin-top:8px}.dhG{margin-top:6px}.dhR{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}.dhR i{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}.dhL{flex-basis:100%;padding-left:22px;font-size:13px}.mono{font-family:ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}.tcG{font-size:13px}
 .fa{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
 .fa .card{border-top:6px solid var(--sos);border-radius:0 0 14px 14px}
 .fa ol,.fa ul{padding-left:20px;margin:6px 0}.fa li{margin:3px 0}
@@ -862,6 +863,10 @@ html.dk .lmap .leaflet-tile-pane{filter:brightness(.78) contrast(1.08)}html.dk .
  <div class="seg" id="zoom"></div>
  <div class="fig" style="margin-top:8px"><svg id="map" role="img" aria-label="UTM gridli kroki"></svg></div>
  <div class="note" id="gridNote"></div>
+ <div id="dhBox" hidden><h3>Mesafe ve yükseklik farkı</h3><p class="note" style="margin:0">Grid satırı telsizde okunacak biçimde: bölge · 100 km kare · doğu · kuzey (10 m hassasiyet).</p><div id="dhGrid" class="dhG"></div>
+ <div class="fig dhF"><svg id="dhSv" role="img" aria-label="Yan görünüş: benden mesafe ve yükseklik farkı"></svg></div>
+ <div class="row"><button type="button" class="gh sm" id="dhAlt" hidden>Eksik yükseklikleri araziden al</button><button type="button" class="gh sm" id="dhProf">Hedefe arazi profili</button></div>
+ <p class="note">Yan görünüş: yatay eksen benden kuş uçuşu mesafe, dikey eksen yükseklik. Kesikli çizgi düz hattır; aradaki tepe ve çukurları göstermez, onlar için "Hedefe arazi profili". GPS yüksekliği ±10–20 m oynayabilir.</p></div>
  <div class="row"><button class="gh sm" id="walk">150 m yürü (yalnızca simülasyon)</button></div>
 </section>
 
@@ -888,7 +893,7 @@ html.dk .lmap .leaflet-tile-pane{filter:brightness(.78) contrast(1.08)}html.dk .
  <div class="fig prof" style="margin-top:8px"><svg id="prof" role="img" aria-label="Yükseklik profili"></svg></div>
  <div class="note" id="profRead" style="min-height:1.5em;font-weight:600"></div>
  <div class="kv" id="profStats"></div>
- <div class="lg"><span><i style="background:var(--ice)"></i>30° altı</span><span><i style="background:#e0b000"></i>30–35°</span><span><i style="background:#ff7a1a"></i>35–40°</span><span><i style="background:#d6402b"></i>40–45°</span><span><i style="background:#7b2d8e"></i>45°+</span></div>
+ <p class="note" id="profLgN"></p><div class="lg"><span><i style="background:var(--ice)"></i>30° altı</span><span><i style="background:#e0b000"></i>30–35°</span><span><i style="background:#ff7a1a"></i>35–40°</span><span><i style="background:#d6402b"></i>40–45°</span><span><i style="background:#7b2d8e"></i>45°+</span></div>
  <p class="note">GPS yüksekliği ±10–20 m oynayabilir; profil eğimi en az 20 m'lik aralıklarla hesaplanır.</p>
 </section>
 
@@ -1149,12 +1154,12 @@ $('rose').innerHTML=[['K',0],['D',90],['G',180],['B',270]].map(([t,a])=>`<text x
 function setTgtPt(p,label,go){S.tgt=p;S.tgtLabel=p?(label||''):'';S.tgtAt=p?Date.now():0;store.set('v2_tgt',p?{p,l:S.tgtLabel,t:S.tgtAt}:null);S.tgtStart={lat:S.lat,lon:S.lon};$('tgtInfo').textContent=p?`Hedef${label?' ('+label+')':''}: ${fmtP(p)}${p.alt?' · '+p.alt+' m':''} · ${mgrs(p.lat,p.lon,4).full}`:'Hedef yok';$('tgtMap').hidden=!p;renderNav();lmUpdate();if(p&&go)setTimeout(()=>tgtView(false),0)}
 /* hedefi Leaflet haritasında göster: yakınsa konum + hedef birlikte, uzaksa yalnız hedef; takip kapanır ki harita geri çekilmesin */
 function tgtView(sw){if(!S.tgt){toast('Hedef yok');return}const f=()=>{if(!LM)return;LM.invalidateSize();lmUpdate();const t=[S.tgt.lat,S.tgt.lon],d=S.src!=='none'?dist(S.lat,S.lon,t[0],t[1]):Infinity;
- follow=false;FLD.want=false;clearTimeout(FLD.tm);FLD.until=0;fitted=true;updFollow();if(d<150000)LM.fitBounds([[S.lat,S.lon],t],{padding:[40,40],maxZoom:16});else LM.setView(t,14)};if(sw){location.hash='harita';setTimeout(f,150)}else f()}
+ follow=false;FLD.want=false;clearTimeout(FLD.tm);FLD.until=0;fitted=true;updFollow();if(d<150000)LM.fitBounds([[S.lat,S.lon],t],{padding:[40,40],maxZoom:16});else LM.setView(t,14)};if(sw){goSec('harita');setTimeout(f,150)}else f()}
 $('goTgt').onclick=()=>{const p=parse($('tgt').value);if(!p){toast('Koordinat okunamadı');return}setTgtPt(p,p.how||'girilen koordinat',1)};
 $('pResko').onclick=()=>{$('tgt').value='Resko zirve 37.4858,44.0048 4135m';setTgtPt(parse($('tgt').value),'Reşko',1)};
 $('pStart').onclick=()=>{const b=S.track[0];if(!b){toast('Önce iz kaydı başlat');return}setTgtPt({lat:b[0],lon:b[1],alt:b[2]?Math.round(b[2]):null,back:true},'iz başlangıcı',1)};
 $('tgt').addEventListener('input',()=>{const p=parse($('tgt').value);$('tgtPrev').innerHTML=p?prevHtml(p):$('tgt').value.trim()?'Okunamadı: örnek 35T PF 7174 4122 · 7174 4122 · 41.0041, 29.0421':''});
-$('tgtPick').onclick=()=>{location.hash='harita';setTimeout(pickStart,120)};$('tgtGrid').onclick=()=>coordSheet($('tgt').value.trim());
+$('tgtPick').onclick=()=>{goSec('harita');setTimeout(pickStart,120)};$('tgtGrid').onclick=()=>coordSheet($('tgt').value.trim());
 $('fab').onclick=()=>{setFull(true)};
 $('clrTgt').onclick=()=>doClear(['tgt']);$('tgtMap').onclick=()=>tgtView(true);
 $('hdg').oninput=()=>{S.manual=+$('hdg').value;renderNav()};$('decl').oninput=renderNav;
@@ -1164,11 +1169,11 @@ let calN=0;function renderNav(){const H=heading();$('hdgV').textContent=Math.rou
  if(!S.tgt){$('dist').textContent='–';$('brg').textContent='Hedef ayarla';$('xte').textContent='';$('eta').textContent='';$('arr').style.transform='rotate(0deg)';drawMap();return}
  let T=S.tgt,tb=null,rp=null;if(T.back&&(tb=trackBack())){T={lat:tb.next[0],lon:tb.next[1],alt:T.alt}}else if(T.route&&(rp=routeProg())){T={lat:rp.next[0],lon:rp.next[1],alt:T.alt}}
  const d=dist(S.lat,S.lon,S.tgt.lat,S.tgt.lon),bt=brg(S.lat,S.lon,T.lat,T.lon),bm=(bt-decl()+360)%360;
- $('arr').style.transform=`rotate(${bt-H.h}deg)`;$('dist').textContent=d<15?'Hedefe vardın':fmtD(tb?tb.r:rp?rp.rem:d);
- $('brg').textContent=`${tb?'İz boyunca kalan · ':rp?'Rota boyunca kalan · ':''}Kerteriz ${Math.round(bt)}° gerçek · ${Math.round(bm)}° manyetik · ${dn(bt)}`;
- let x='';if(rp){x=rp.off>=Math.max(15,S.acc)?`Rotadan ${Math.round(rp.off)} m ${rp.side>0?'soldasın → sağa düzelt':'sağdasın → sola düzelt'}`:'Rota üzerindesin'}else if(S.tgtStart&&!tb){const d13=dist(S.tgtStart.lat,S.tgtStart.lon,S.lat,S.lon);if(d13>20){const xt=Math.asin(Math.sin(d13/R)*Math.sin((brg(S.tgtStart.lat,S.tgtStart.lon,S.lat,S.lon)-brg(S.tgtStart.lat,S.tgtStart.lon,S.tgt.lat,S.tgt.lon))*rad))*R;if(Math.abs(xt)>=Math.max(10,S.acc))x=`Hedef hattından sapma: ${Math.round(Math.abs(xt))} m ${xt>0?'sağdasın → sola düzelt':'soldasın → sağa düzelt'}`;else x='Hedef hattı üzerindesin'}}$('xte').textContent=x;
- const dz=S.tgt.alt&&S.alt!=null?S.tgt.alt-S.alt:0,min=d/1000/5*60+(dz>0?dz/600*60:0);
- $('eta').textContent=d<15?'':d>30000?'Uzak hedef: kuş uçuşu mesafe; yürüme süresi hesaplanmaz.':`${dz?(dz>0?'+':'')+Math.round(dz)+' m yükseklik farkı · ':''}Tahmini süre ~${min<60?Math.round(min)+' dk':(min/60).toFixed(1)+' sa'} (Naismith)`;drawMap()}
+ $('arr').style.transform=`rotate(${bt-H.h}deg)`;$('dist').textContent=d<15?'Hedefe vardın':fmtD(tb?tb.r:rp?(rp.far?rp.off:rp.rem):d);
+ $('brg').textContent=`${tb?'İz boyunca kalan · ':rp?(rp.far?'Rotanın en yakın noktasına · ':'Rota boyunca kalan · '):''}Kerteriz ${Math.round(bt)}° gerçek · ${Math.round(bm)}° manyetik · ${dn(bt)}`;
+ let x='';if(rp&&rp.far){x=`Rotanın dışındasın: önce en yakın noktaya git (${fmtD(rp.off)}); oradan rota boyunca ${fmtD(rp.rem)}`}else if(rp){x=rp.off>=Math.max(15,S.acc)?`Rotadan ${Math.round(rp.off)} m ${rp.side>0?'soldasın → sağa düzelt':'sağdasın → sola düzelt'}`:'Rota üzerindesin'}else if(S.tgtStart&&!tb){const d13=dist(S.tgtStart.lat,S.tgtStart.lon,S.lat,S.lon);if(d13>20){const xt=Math.asin(Math.sin(d13/R)*Math.sin((brg(S.tgtStart.lat,S.tgtStart.lon,S.lat,S.lon)-brg(S.tgtStart.lat,S.tgtStart.lon,S.tgt.lat,S.tgt.lon))*rad))*R;if(Math.abs(xt)>=Math.max(10,S.acc))x=`Hedef hattından sapma: ${Math.round(Math.abs(xt))} m ${xt>0?'sağdasın → sola düzelt':'soldasın → sağa düzelt'}`;else x='Hedef hattı üzerindesin'}}$('xte').textContent=x;
+ const dhT=(dhItems().find(p=>p.k==='tgt')||{}).dh,dz=dhT!=null?dhT:0,min=d/1000/5*60+(dz>0?dz/600*60:0);
+ $('eta').textContent=d<15?'':d>30000?'Uzak hedef: kuş uçuşu mesafe; yürüme süresi hesaplanmaz.':`${dz?(dz>0?'+':'')+Math.round(dz)+' m yükseklik farkı · ':''}Tahmini süre ~${min<60?Math.round(min)+' dk':(min/60).toFixed(1).replace('.',',')+' sa'} (Naismith)${dhT==null?' · yükseklik bilinmiyor, tırmanış süresi eklenmedi':''}`;drawMap()}
 let cmpOn=false;async function cmp(){try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){if(await DeviceOrientationEvent.requestPermission()!=='granted')throw 0}
  if(!cmpOn){cmpOn=true;let got=false;const on=e=>{const h=e.webkitCompassHeading!=null?e.webkitCompassHeading:(e.absolute&&e.alpha!=null?360-e.alpha:null);if(h==null)return;got=true;S.hdgMag=h;renderNav()};
   addEventListener('deviceorientationabsolute',on);addEventListener('deviceorientation',on);setTimeout(()=>{if(!got){cmpOn=false;toast('Pusula verisi gelmedi; elle yön gir')}},2500)}toast('Pusula açık')}catch(_){toast('Pusula izni alınamadı; elle yön gir')}}
@@ -1200,8 +1205,36 @@ function drawMap(){const s=$('map'),W=s.clientWidth,H=s.clientHeight;if(!W)retur
  if(S.calc){const p=V(P(S.calc.lat,S.calc.lon));g+=`<path d="M${p[0]-7} ${p[1]}h14M${p[0]} ${p[1]-7}v14" stroke="var(--acc)" stroke-width="3"/>`}
  const m=V(me),ar=Math.max(5,S.acc*sc);g+=`<circle cx="${m[0]}" cy="${m[1]}" r="${Math.min(ar,W)}" fill="var(--ice)" fill-opacity=".15"/><circle cx="${m[0]}" cy="${m[1]}" r="7" fill="var(--ice)" stroke="#fff" stroke-width="2"/>`;
  g+=`<text x="${W-10}" y="20" text-anchor="end" font-size="13" font-weight="700" fill="currentColor">K ↑</text><line x1="${W-10-100*sc*Math.min(1,st/100)}" y1="32" x2="${W-10}" y2="32" stroke="currentColor" stroke-width="3"/><text x="${W-10}" y="48" text-anchor="end" font-size="11" fill="currentColor">${st>=1000?st/1000+' km':st+' m'} (grid)</text>`;
- s.innerHTML=g;if(typeof lmUpdate==='function')lmUpdate();$('gridNote').textContent=`UTM bölge ${z}${utm(S.lat,S.lon).band} · grid aralığı ${st>=1000?st/1000+' km':st+' m'} · etiketler km cinsinden doğu/kuzey (kâğıt haritayla aynı)`}
-const ro=new ResizeObserver(drawMap);ro.observe($('map'));
+ s.innerHTML=g;if(typeof lmUpdate==='function')lmUpdate();$('gridNote').textContent=`UTM bölge ${z}${utm(S.lat,S.lon).band} · grid aralığı ${st>=1000?st/1000+' km':st+' m'} · etiketler km cinsinden doğu/kuzey (kâğıt haritayla aynı)`;renderDH()}
+/* ---------- mesafe ve yükseklik farkı: grid referansları + yan görünüş ---------- */
+const DHC=store.get('v2_dhc',{}),dhK=(la,lo)=>la.toFixed(4)+','+lo.toFixed(4);
+function altFor(p,a){if(a!=null&&!isNaN(a))return{z:+a,s:'kayıtlı'};const c=DHC[dhK(p.lat,p.lon)];return c!=null?{z:c,s:'arazi'}:{z:null,s:''}}
+function dhItems(){if(S.src==='none')return[];const me={k:'me',l:'Ben',c:'#1f6fa3',lat:S.lat,lon:S.lon,...(S.alt!=null?{z:S.alt,s:'GPS'}:altFor(S,null))},L2=[me];
+ if(S.tgt)L2.push({k:'tgt',l:'Hedef',c:'#ff7a1a',lat:S.tgt.lat,lon:S.tgt.lon,...altFor(S.tgt,S.tgt.alt)});
+ const t0=S.track.find(p=>p[3]>=(FLD.t0||0))||S.track[0];if(t0&&dist(S.lat,S.lon,t0[0],t0[1])>20)L2.push({k:'trk',l:'İz başı',c:'#e91e63',lat:t0[0],lon:t0[1],...altFor({lat:t0[0],lon:t0[1]},t0[2])});
+ if(S.route&&S.route.pts.length>1){const e=S.route.pts[S.route.pts.length-1];L2.push({k:'rte',l:'Rota sonu',c:'#6a1b9a',lat:e[0],lon:e[1],...altFor({lat:e[0],lon:e[1]},e[2])})}
+ S.wpts.map(w=>({k:'w',l:w.type||'Nokta',c:'#2e9e5b',lat:w.lat,lon:w.lon,...altFor(w,w.alt),d:dist(S.lat,S.lon,w.lat,w.lon)})).sort((a,b)=>a.d-b.d).slice(0,5).forEach(w=>L2.push(w));
+ L2.forEach(p=>{p.d=p.k==='me'?0:dist(S.lat,S.lon,p.lat,p.lon);p.b=p.k==='me'?null:brg(S.lat,S.lon,p.lat,p.lon);p.g=mgrs(p.lat,p.lon,4);p.dh=p.k!=='me'&&p.z!=null&&me.z!=null?p.z-me.z:null});return L2}
+const sgn=v=>(v>0?'+':v<0?'−':'±')+Math.abs(Math.round(v));
+function dhLine(p){if(p.k==='me')return'';const a=p.dh!=null&&p.d>0?Math.atan(p.dh/p.d)/rad:null;return`${fmtD(p.d)} · ${Math.round(p.b)}° gerçek / ${Math.round((p.b-decl()+360)%360)}° man.${p.dh!=null?` · <b>${p.dh>=0?'↑':'↓'} ${sgn(p.dh)} m</b>${a!=null&&p.d>=30?` (ort. ${Math.abs(Math.round(a))}°)`:''}`:' · Δh ?'}`}
+function renderDH(){const box=$('dhBox');if(!box)return;const I=dhItems();if(I.length<1){box.hidden=true;return}box.hidden=false;
+ $('dhGrid').innerHTML=I.map(p=>`<div class="dhR"><i style="background:${p.c}"></i><b>${esc(p.l)}</b><span class="mono">${p.g.gz} <b>${p.g.sq} ${p.g.e} ${p.g.n}</b></span><span>${p.z!=null?Math.round(p.z)+' m'+(p.s&&p.s!=='kayıtlı'?` <small class="note">(${p.s})</small>`:''):'<small class="note">yükseklik yok</small>'}</span>${p.k!=='me'?`<span class="dhL">${dhLine(p)}</span>`:''}</div>`).join('');
+ $('dhAlt').hidden=!I.some(p=>p.z==null);
+ const s=$('dhSv'),W=s.clientWidth,H=s.clientHeight;if(!W)return;const V=I.filter(p=>p.z!=null);const me=I[0];
+ if(V.length<2||me.z==null){s.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="13" fill="currentColor" opacity=".65">${I.length<2?'Hedef ya da nokta yok':'Yükseklik eksik: "Eksik yükseklikleri araziden al"'}</text>`;return}
+ const Lm=44,Rm=14,Tm=14,Bm=24,D=Math.max(50,...V.map(p=>p.d)),zs=V.map(p=>p.z),z0=Math.min(...zs),z1=Math.max(...zs),zr=Math.max(40,z1-z0),zb=z0-zr*.15,zt=z1+zr*.25;
+ const X=d=>Lm+(W-Lm-Rm)*d/D,Y=z=>Tm+(H-Tm-Bm)*(1-(z-zb)/(zt-zb));let g='';
+ const ys=niceStep(zt-zb,3);for(let z=Math.ceil(zb/ys)*ys;z<=zt;z+=ys)g+=`<line x1="${Lm}" x2="${W-Rm}" y1="${Y(z)}" y2="${Y(z)}" stroke="currentColor" stroke-opacity=".12"/><text x="${Lm-5}" y="${Y(z)+4}" text-anchor="end" font-size="10" fill="currentColor" opacity=".7">${Math.round(z)}</text>`;
+ const xs=niceStep(D,3);for(let d=0;d<=D+1;d+=xs)g+=`<text x="${X(d)}" y="${H-7}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".7">${fmtD(d)}</text>`;
+ g+=`<line x1="${Lm}" x2="${W-Rm}" y1="${Y(me.z)}" y2="${Y(me.z)}" stroke="#1f6fa3" stroke-opacity=".5" stroke-dasharray="2 4"/>`;
+ const bx=[];V.slice(1).forEach(p=>{g+=`<line x1="${X(0)}" y1="${Y(me.z)}" x2="${X(p.d)}" y2="${Y(p.z)}" stroke="${p.c}" stroke-width="2" stroke-dasharray="6 4"/><line x1="${X(p.d)}" y1="${Y(me.z)}" x2="${X(p.d)}" y2="${Y(p.z)}" stroke="${p.c}" stroke-opacity=".45" stroke-width="2"/><circle cx="${X(p.d)}" cy="${Y(p.z)}" r="6" fill="${p.c}" stroke="#fff" stroke-width="2"/>`;
+  const t=`${p.l} ${sgn(p.dh)} m`,w=t.length*6.2+8;let lx=X(p.d)-w-8,ly=Y(p.z)-20;if(lx<Lm+4)lx=X(p.d)+9;for(let k=0;k<6&&bx.some(b=>lx<b[0]+b[2]&&lx+w>b[0]&&ly<b[1]+15&&ly+15>b[1]);k++)ly+=16;bx.push([lx,ly,w]);
+  g+=`<rect x="${lx}" y="${ly}" width="${w}" height="15" rx="4" fill="var(--card)" opacity=".9"/><text x="${lx+4}" y="${ly+11}" font-size="11" font-weight="700" fill="currentColor">${esc(t)}</text>`});
+ g+=`<circle cx="${X(0)}" cy="${Y(me.z)}" r="7" fill="#1f6fa3" stroke="#fff" stroke-width="2"/><text x="${X(0)+9}" y="${Y(me.z)+15}" font-size="11" font-weight="700" fill="#1f6fa3">Ben ${Math.round(me.z)} m</text>`;
+ s.innerHTML=g}
+async function dhFill(){const I=dhItems().filter(p=>p.z==null);if(!I.length)return;const b=$('dhAlt');b.disabled=true;b.textContent='Arazi yüksekliği alınıyor…';
+ try{const z=await dem(I.map(p=>({lat:p.lat,lon:p.lon})));I.forEach((p,i)=>{if(z[i]!=null)DHC[dhK(p.lat,p.lon)]=Math.round(z[i])});const k=Object.keys(DHC);if(k.length>300)k.slice(0,k.length-300).forEach(x=>delete DHC[x]);store.set('v2_dhc',DHC);renderNav();renderDH();renderCard();if(typeof lmUpdate==='function')lmUpdate()}catch(e){demErr(e)}b.disabled=false;b.textContent='Eksik yükseklikleri araziden al'}
+const ro=new ResizeObserver(drawMap);ro.observe($('map'));new ResizeObserver(()=>renderDH()).observe($('dhSv'));$('dhAlt').onclick=dhFill;$('dhProf').onclick=()=>$('profTgt').click();
 $('walk').onclick=()=>{if(S.src==='gps'){toast('GPS canlıyken yürüme simülasyonu kapalı');return}const t=S.tgt||{lat:S.lat+.002,lon:S.lon+.002};const d=dist(S.lat,S.lon,t.lat,t.lon),f=Math.min(1,150/Math.max(d,1)),c=brg(S.lat,S.lon,t.lat,t.lon)+(Math.random()*24-12);
  const np=dest(S.lat,S.lon,c,Math.min(150,d));setPos({lat:np.lat,lon:np.lon,alt:S.alt!=null&&t.alt?S.alt+(t.alt-S.alt)*f:S.alt,acc:6+Math.random()*6,src:'sim',speed:1.2,course:c})};
 /* ---------- kerteriz araçları ---------- */
@@ -1215,7 +1248,7 @@ $('kx').onclick=()=>{if(!S.k1||!S.k2){toast('İki kerteriz al');return}if(dist(S
  const p=inter(S.k1,S.k1.b,S.k2,S.k2.b);if(!p){toast('Kesişim bulunamadı (çizgiler önde kesişmiyor)');return}setCalc(p,`kesişim · açı farkı ${Math.round(a)}°`)};
 function setCalc(p,how){S.calc=p;$('calcPt').innerHTML=`${fmtP(p)}<br>${mgrs(p.lat,p.lon,4).full} · ${fmtD(dist(S.lat,S.lon,p.lat,p.lon))} uzakta<br><small class="note">${esc(how)}</small>`;drawMap();toast('Nokta hesaplandı')}
 $('cpAvl').innerHTML='<option value="">Çığ noktasına ata…</option>'+AV.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
-$('cpTgt').onclick=()=>{if(!S.calc){toast('Önce nokta hesapla');return}setTgtPt({...S.calc},'hesaplanan nokta',1);location.hash='nav'};
+$('cpTgt').onclick=()=>{if(!S.calc){toast('Önce nokta hesapla');return}setTgtPt({...S.calc},'hesaplanan nokta',1);goSec('nav')};
 $('cpWpt').onclick=()=>{if(!S.calc){toast('Önce nokta hesapla');return}addW({...S.calc,alt:null},'Diğer','kerterizle')};
 $('cpAvl').onchange=()=>{const k=$('cpAvl').value;$('cpAvl').value='';if(!k)return;if(!S.calc){toast('Önce nokta hesapla');return}S.avl.p[k]={...S.calc,alt:null,how:'kerteriz'};saveAvl();toast('Çığ kaydına eklendi')};
 /* ---------- çığ kaydı ---------- */
@@ -1252,12 +1285,12 @@ function renderTrk(){const T=S.track,SG=trkSegs(T);let d=0,up=0,dn2=0,dur=0;SG.f
  const f=s=>s<3600?Math.round(s/60)+' dk':(s/3600).toFixed(1)+' sa';
  $('trkStats').innerHTML=[['Nokta',T.length],['Mesafe',fmtD(d)],['Tırmanış / iniş',`+${Math.round(up)} / −${Math.round(dn2)} m`],['Süre',dur?f(dur):'–'],['Ort. hız',dur>0?(d/dur*3.6).toFixed(1)+' km/sa':'–'],['Kayıt',S.rec?'açık':'kapalı'],['Parça',SG.length>1?SG.length+' (ara verilen yerler birleştirilmez)':'1']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');if(typeof renderProf==='function'&&profSrc==='trk')renderProf()}
 $('trk').onclick=()=>{setTimeout(updRec,0);S.rec=!S.rec;if(S.rec&&S.src!=='none'){S.track.push([S.lat,S.lon,S.alt,Date.now()]);store.set('v2_trk',S.track)}$('trk').textContent=S.rec?'İz kaydını durdur':'İz kaydını başlat';wake(S.rec||S.pwr==='normal');renderTrk();drawMap();toast(S.rec?'İz kaydediliyor; ekranı kilitleme':'İz durdu')};
-$('back').onclick=()=>{$('pStart').onclick();location.hash='nav'};
+$('back').onclick=()=>{$('pStart').onclick();goSec('nav')};
 $('clrTrk').onclick=()=>{S.track=[];store.set('v2_trk',[]);renderTrk();drawMap();toast('İz silindi')};
 function addW(p,type,note){S.wpts.push({lat:p.lat,lon:p.lon,alt:p.alt??null,type,note:note||'',t:Date.now()});store.set('v2_wpt',S.wpts);renderW();drawMap();toast(type+' kaydedildi')}
 $('wAdd').onclick=()=>{if(S.src==='none'){toast('Önce GPS konumu gelmeli');return}addW({lat:S.lat,lon:S.lon,alt:S.alt},$('wType').value,$('wName').value.trim());$('wName').value=''};
 function renderW(){$('wList').innerHTML=S.wpts.length?S.wpts.map((w,i)=>`<li><span><b>${esc(w.type)}</b>${w.note?' · '+esc(w.note):''}<br><small class="note">${mgrs(w.lat,w.lon,4).full} · ${fmtD(dist(S.lat,S.lon,w.lat,w.lon))}</small></span><span><button class="gh sm" data-g="${i}">Git</button> <button class="gh sm" data-d="${i}">Sil</button></span></li>`).join(''):'<li class="note">Nokta yok.</li>'}
-$('wList').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.g){const w=S.wpts[+b.dataset.g];setTgtPt({lat:w.lat,lon:w.lon,alt:w.alt?Math.round(w.alt):null},w.type,1);location.hash='nav'}else{S.wpts.splice(+b.dataset.d,1);store.set('v2_wpt',S.wpts);renderW();drawMap()}};
+$('wList').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.g){const w=S.wpts[+b.dataset.g];setTgtPt({lat:w.lat,lon:w.lon,alt:w.alt?Math.round(w.alt):null},w.type,1);goSec('nav')}else{S.wpts.splice(+b.dataset.d,1);store.set('v2_wpt',S.wpts);renderW();drawMap()}};
 $('gpx').onclick=()=>{const x=s=>esc(s),wp=[...S.wpts.map(w=>[w.lat,w.lon,w.alt,w.type+(w.note?' - '+w.note:'')]),...AV.filter(([k])=>S.avl.p[k]).map(([k,l])=>[S.avl.p[k].lat,S.avl.p[k].lon,S.avl.p[k].alt,'CIG '+l])].map(([a,b,e,n])=>`<wpt lat="${a.toFixed(6)}" lon="${b.toFixed(6)}">${e!=null?`<ele>${Math.round(e)}</ele>`:''}<name>${x(n)}</name></wpt>`).join('');
  if(!wp&&S.track.length<2){toast('Kaydedilecek iz ya da nokta yok');return}const tr=trkSegs(S.track).map(sg=>'<trkseg>'+sg.map(p=>`<trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}">${p[2]!=null?`<ele>${Math.round(p[2])}</ele>`:''}${p[3]?`<time>${new Date(p[3]).toISOString()}</time>`:''}</trkpt>`).join('')+'</trkseg>').join('');
  const g=`<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Cig Dag Hava acil demo v3" xmlns="http://www.topografix.com/GPX/1/1">${wp}${tr?`<trk><name>Acil demo izi</name>${tr}</trk>`:''}</gpx>`;
@@ -1393,6 +1426,7 @@ function hornCalc(z,d){const[a,b,c,dd,e,f,g,hh,i]=z,gx=((c+2*f+i)-(a+2*dd+g))/(8
 async function slopeAt(p){if(useMT){try{const[g]=await mtGroups([p],(q,h)=>[...horn9(q,h?10:30),...horn9(q,90)]),d=g.hr?10:30,n=hornCalc(g.z.slice(0,9),d),w=hornCalc(g.z.slice(9),90);return{...n,wide:w.slope,wideAsp:w.asp,src:g.hr?'mt':'mt30'}}catch(_){toast('Mapterhorn alınamadı, diğer kaynak deneniyor')}}
  if(chOK([p])){try{const A=horn9(p,10),B=horn9(p,90),z=await demCH([...A,...B]),n=hornCalc(z.slice(0,9),10),w=hornCalc(z.slice(9),90);return{...n,wide:w.slope,wideAsp:w.asp,src:'ch'}}catch(_){toast('swisstopo alınamadı, Copernicus kullanılıyor')}}
  const A=horn9(p,90),B=horn9(p,180),z=await demCop([...A,...B]),n=hornCalc(z.slice(0,9),90),w=hornCalc(z.slice(9),180);return{...n,wide:w.slope,wideAsp:w.asp,src:'cop'}}
+function goSec(id){const e=$(id);if(!e)return;try{history.replaceState(null,'','#'+id)}catch(_){}e.scrollIntoView({block:'start'});if(id==='harita'&&LM)setTimeout(()=>LM.invalidateSize(),80)}
 const sCol=a=>{a=Math.abs(a);return a>=45?'#7b2d8e':a>=40?'#d6402b':a>=35?'#ff7a1a':a>=30?'#e0b000':null};
 /* ---------- harita (Leaflet) ---------- */
 let LM=null,LG=null,LS=null,LP=null,follow=true,baseK=store.get('v2_base','topo'),OV=Object.assign({trk:1,wpt:1,avl:1,tgt:1,brg:1,slp:1,rte:1,rr:1,frs:0},store.get('v2_ov',{})),lastTap=null,slopeG=store.get('v2_slope',null),fitted=false,topoFail=false;
@@ -1422,8 +1456,9 @@ function impItems(){const a=S.src!=='none'?[[S.lat,S.lon]]:[];if(S.tgt)a.push([S
 function fitImp(){if(!LM)return;stopFollow();const a=impItems();if(!a.length)return;if(a.length<2)LM.setView(a[0],16);else LM.fitBounds(a,{padding:[40,40],maxZoom:17})}
 /* aktif hedef kartı (haritanın altında): mesafe, kerteriz, sapma, süre */
 function renderCard(){const el=document.getElementById('mInfo');if(!el)return;const H=[];
- if(S.tgt){const x=$('xte').textContent,w=/düzelt/.test(x);H.push(`<div class="tcH"><b>🎯 HEDEF</b><span>${esc(S.tgtLabel||'')} · ${esc($('dist').textContent)}</span><button type="button" data-x="tgt" aria-label="Hedefi kaldır" title="Hedefi kaldır">✕</button></div><div class="tcD">${esc($('dist').textContent)}</div><div class="tcB">${esc($('brg').textContent)}</div>${x?`<div class="${w?'tcW':'tcOk'}">${esc(x)}</div>`:''}${$('eta').textContent?`<div class="note">${esc($('eta').textContent)}</div>`:''}`)}
- else if(S.route&&S.src!=='none'){const rp=routeProg();if(rp)H.push(`<div class="tcH"><b>Rota</b><span>${esc(S.route.name||'')}</span></div><div>%${Math.round(rp.along/rp.tot*100)} · kalan ${fmtD(rp.rem)} · ${rp.off>=Math.max(15,S.acc)?`<b class="tcW">rotadan ${Math.round(rp.off)} m uzaktasın</b>`:'rota üzerindesin'}</div>`)}
+ if(S.tgt){const x=$('xte').textContent,w=/düzelt|dışında/.test(x);H.push(`<div class="tcH"><b>🎯 HEDEF</b><span>${esc(S.tgtLabel||'')} · ${esc($('dist').textContent)}</span><button type="button" data-x="tgt" aria-label="Hedefi kaldır" title="Hedefi kaldır">✕</button></div><div class="tcD">${esc($('dist').textContent)}</div><div class="tcB">${esc($('brg').textContent)}</div>${(()=>{const I=dhItems(),t=I.find(p=>p.k==='tgt'),m=I[0];return t?`<div class="tcG"><span class="mono">${t.g.sq} ${t.g.e} ${t.g.n}</span>${t.dh!=null?` · <b>${t.dh>=0?'↑':'↓'} ${sgn(t.dh)} m</b>`:''}<span class="note"> · ben ${m.g.sq} ${m.g.e} ${m.g.n}</span></div>`:''})()}${x?`<div class="${w?'tcW':'tcOk'}">${esc(x)}</div>`:''}${$('eta').textContent?`<div class="note">${esc($('eta').textContent)}</div>`:''}`)}
+ else if(S.route&&S.src!=='none'){const rp=routeProg();if(rp){const P=S.route.pts,a=P[rp.i-1],b=P[rp.i],nl=a[0]+(b[0]-a[0])*rp.t,no=a[1]+(b[1]-a[1])*rp.t,nb=brg(S.lat,S.lon,nl,no),far=rp.off>500;
+  H.push(`<div class="tcH"><b>Rota</b><span>${esc(S.route.name||'')}</span></div>`+(far?`<div><b class="tcW">Rotanın dışındasın: en yakın noktası ${fmtD(rp.off)}</b></div><div class="note">${Math.round(nb)}° gerçek / ${Math.round((nb-decl()+360)%360)}° manyetik · rota uzunluğu ${fmtD(rp.tot)}</div>`:`<div>%${Math.round(rp.along/rp.tot*100)} · kalan ${fmtD(rp.rem)} · ${rp.off>=Math.max(15,S.acc)?`<b class="tcW">rotadan ${Math.round(rp.off)} m uzaktasın</b>`:'rota üzerindesin'}</div>`))}}
  if(MS.pts.length>1)H.push(`<div><b>Ölçüm</b> ${fmtD(polyLen(MS.pts))}</div>`);else if(MS.on)H.push('<div><b>Ölçüm</b> noktalara dokun</div>');
  if(S.rec)H.push(`<div><b style="color:#e91e63">●</b> İz kaydı · ${fmtD(polyLen(S.track.filter(p=>p[3]>=FLD.t0)))}</div>`);
  if(!H.length&&isFull())H.push('<span class="note">Hedef yok. Aşağıdan <b>🎯 Hedef seç</b> ya da <b>⌨ Grid</b>.</span>');el.innerHTML=H.join('')}
@@ -1498,7 +1533,7 @@ function oldCheck(){const last=+store.get('v2_lastUse',0),now=Date.now();store.s
  const T=last?now-60e3:FLD.t0;FLD.t0=now;const{o,k}=leftovers(T);if(!o.length)return;const ob=$('oldBar');ob.hidden=false;
  ob.innerHTML=`<b>Önceki kullanımdan kalanlar</b>${last?' ('+new Date(last).toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+')':''}: ${o.join(', ')}. Bugünkü çalışmaya karışmasın.<div class="row"><button type="button" class="gh sm" data-o="show">Önceki çizimi göster</button><button type="button" class="sm" data-o="clr">Temizle…</button><button type="button" class="gh sm" data-o="keep">Kalsın</button></div>`;
  ob.onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;const a=b.dataset.o;if(a==='keep')ob.hidden=true;else if(a==='clr'){ob.hidden=true;clearSheet(k)}
-  else{location.hash='harita';setTimeout(()=>{if(!LM)return;stopFollow();const P=mapItems().concat(S.route?S.route.pts.map(p=>[p[0],p[1]]):[]);if(P.length>1)LM.fitBounds(P,{padding:[30,30],maxZoom:17})},150)}}}
+  else{goSec('harita');setTimeout(()=>{if(!LM)return;stopFollow();const P=mapItems().concat(S.route?S.route.pts.map(p=>[p[0],p[1]]):[]);if(P.length>1)LM.fitBounds(P,{padding:[30,30],maxZoom:17})},150)}}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')oldCheck();else store.set('v2_lastUse',Date.now())});setInterval(()=>{if(document.visibilityState==='visible')store.set('v2_lastUse',Date.now())},60e3);
 /* lejant */
 const LEG=[['dot','#1f6fa3','Ben (konum, doğruluk halkası, bakış yönü)'],['ln','#e91e63','İz kaydı (yürüdüğün)'],['ln d','#6a1b9a','GPX rota (kalın kısmı: geçtiğin)'],['dot','#ff7a1a','Hedef'],['ln d','#ff7a1a','Hedefe düz hat'],['dot','#2e9e5b','Kayıtlı noktalar'],['ln d','#c99700','Kerteriz çizgileri'],['ln','#00897b','Ölçüm (pergel)'],['dot','#d6402b','Çığ kaydı']];
@@ -1509,7 +1544,7 @@ function fieldInit(){const C=LM.getContainer();
  $('fFollow').onclick=()=>setFollow(!follow);$('fFit').onclick=fitImp;$('fFull').onclick=()=>setFull(!isFull());$('fLeg').onclick=()=>{const g=$('mLeg');g.hidden=!g.hidden};
  const X=document.createElement('div');X.innerHTML=`<div class="gHint" id="gHint">Haritayı kaydırmak için <b>iki parmak</b><br>ya da ⛶ saha ekranı</div><div class="xhair" aria-hidden="true"></div>
   <div class="pickBox" role="dialog" aria-label="Haritadan seç"><div><b>Haritayı kaydır, artı işaretini noktanın üstüne getir</b></div><div id="pickTxt" class="note"></div><div class="row"><button type="button" data-p="tgt">🎯 Hedef yap</button><button type="button" class="gh" data-p="wpt">📍 Nokta kaydet</button><button type="button" class="gh" data-p="no">İptal</button></div></div>
-  <div class="mLeg" id="mLeg" hidden><b>Renkler</b>${LEG.map(([t,c,l])=>`<div><i class="lg ${t}" style="--c:${c}"></i>${l}</div>`).join('')}</div>
+  <div class="mLeg" id="mLeg" hidden><b>Renkler</b>${LEG.map(([t,c,l])=>`<div><i class="lgS ${t}" style="--c:${c}"></i>${l}</div>`).join('')}</div>
   <div class="fbar" role="toolbar" aria-label="Saha işlemleri"><button type="button" data-f="pick"><b>🎯</b>Hedef seç</button><button type="button" data-f="grid"><b>⌨</b>Grid</button><button type="button" data-f="wpt"><b>📍</b>Nokta</button><button type="button" data-f="brg"><b>🧭</b>Kerteriz</button><button type="button" data-f="rec" id="fRec"><b>●</b>İz</button><button type="button" data-f="clr"><b>🧹</b>Temizle</button><button type="button" data-f="close"><b>✕</b>Kapat</button></div>`;
  [...X.children].forEach(e=>{L.DomEvent.disableClickPropagation(e);C.appendChild(e)});
  C.querySelector('.pickBox').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;const c=LM.getCenter(),a=b.dataset.p;pickEnd();if(a==='tgt')setTgtPt({lat:c.lat,lon:c.lng},'haritadan seçildi',1);else if(a==='wpt')addW({lat:c.lat,lon:c.lng,alt:null},'Diğer','haritadan')};
@@ -1554,7 +1589,7 @@ function lmUpdate(){if(!LM)return;LG.clearLayers();const me=[S.lat,S.lon];
  $('msTxt').innerHTML=msText();if(MS.pts.length||MS.on)$('msBar').hidden=false;renderRouteInfo();
  renderCard();
  if(OV.trk)trkSegs(S.track).forEach(sg=>{if(sg.length>1)L.polyline(sg.map(p=>[p[0],p[1]]),{color:'#e91e63',weight:4,opacity:.95}).addTo(LG)});
- if(OV.tgt&&S.tgt)L.polyline([me,[S.tgt.lat,S.tgt.lon]],{color:'#ff7a1a',weight:3,dashArray:'7 7'}).addTo(LG);
+ if(OV.tgt&&S.tgt){const tl=L.polyline([me,[S.tgt.lat,S.tgt.lon]],{color:'#ff7a1a',weight:3,dashArray:'7 7'}).addTo(LG),t=dhItems().find(p=>p.k==='tgt');if(t&&t.d>40)tl.bindTooltip(`${fmtD(t.d)}${t.dh!=null?` · ${t.dh>=0?'↑':'↓'}${sgn(t.dh)} m`:''}`,{permanent:true,direction:'center',className:'lbl tgtLbl'})}
  if(OV.brg)[S.k1,S.k2].forEach((k,i)=>{if(!k)return;const len=S.calc?Math.min(5000,dist(k.lat,k.lon,S.calc.lat,S.calc.lon)*1.3+50):1500,e=dest(k.lat,k.lon,k.b,len);
   L.polyline([[k.lat,k.lon],[e.lat,e.lon]],{color:'#c99700',weight:2.5,dashArray:'5 6'}).addTo(LG);L.circleMarker([k.lat,k.lon],{radius:5,color:'#c99700',fillOpacity:1}).bindTooltip(`K${i+1} · ${k.b}°`).addTo(LG)});
  if(OV.avl){const A=S.avl.p,cr=['crownL','crownM','crownR'].map(k=>A[k]).filter(Boolean);if(cr.length>1)L.polyline(cr.map(p=>[p.lat,p.lon]),{color:'#d6402b',weight:5}).addTo(LG);
@@ -1615,6 +1650,9 @@ $('profRte').onclick=()=>{if(!S.route){toast('Önce GPX rota yükle');return}dem
 $('profMs').onclick=()=>{if(MS.pts.length<2){toast('Haritada pergelle en az iki nokta ölç');return}demProfile(MS.pts,'ölçüm hattı')};
 function niceStep(r,n){const s=r/n,p=10**Math.floor(Math.log10(s)),m=s/p;return(m<1.5?1:m<3.5?2:m<7.5?5:10)*p}
 let profPts=[],profMk=null;
+function profTerr(P){if(!RR||!RR.s||RR.s.length<2||!P.length||P[0].lat==null)return null;const S2=RR.s,lim=Math.max(60,RR.step*1.2),ky=111320,kx=111320*Math.cos(P[0].lat*rad);let hit=0;
+ const out=P.map(p=>{let b=null,bd=lim*lim;for(const q of S2){const dx=(q.lon-p.lon)*kx,dy=(q.lat-p.lat)*ky,d2=dx*dx+dy*dy;if(d2<bd){bd=d2;b=q}}if(!b)return null;hit++;return{s:b.slope,e:b.slope+(b.np?0:demPad),asp:b.asp,cls:b.cls}});
+ return hit>=P.length*.5?out:null}
 function renderProf(){const s=$('prof'),W=s.clientWidth,H=s.clientHeight;if(!W)return;let P=[];
  if(profSrc==='trk'){let d=0;trkSegs(S.track).forEach(sg=>sg.forEach((p,i)=>{if(i)d+=dist(sg[i-1][0],sg[i-1][1],p[0],p[1]);if(p[2]!=null)P.push({d,z:p[2],lat:p[0],lon:p[1]})}))}
  else if(profSrc==='rte'){if(S.route){let d=0;S.route.pts.forEach((p,i)=>{if(i)d+=dist(S.route.pts[i-1][0],S.route.pts[i-1][1],p[0],p[1]);if(p[2]!=null)P.push({d,z:p[2],lat:p[0],lon:p[1]})})}}else P=profLine||[];
@@ -1626,14 +1664,16 @@ function renderProf(){const s=$('prof'),W=s.clientWidth,H=s.clientHeight;if(!W)r
  const ys=niceStep(zt-zb,4);for(let z=Math.ceil(zb/ys)*ys;z<=zt;z+=ys)g+=`<line x1="${Lm}" x2="${W-Rm}" y1="${Y(z)}" y2="${Y(z)}" stroke="currentColor" stroke-opacity=".12"/><text x="${Lm-6}" y="${Y(z)+4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".7">${Math.round(z)}</text>`;
  const xs=niceStep(D,4);for(let d=0;d<=D+1;d+=xs)g+=`<line x1="${X(d)}" x2="${X(d)}" y1="${Tm}" y2="${H-Bm}" stroke="currentColor" stroke-opacity=".08"/><text x="${X(d)}" y="${H-10}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">${d>=1000||xs>=1000?(d/1000).toLocaleString('tr-TR',{maximumFractionDigits:1})+' km':Math.round(d)+' m'}</text>`;
  const sl=[];for(let i=0;i<P.length-1;i++){let j=i+1;while(j<P.length-1&&P[j].d-P[i].d<20)j++;const dd=P[j].d-P[i].d;sl.push(dd>0?Math.atan((P[j].z-P[i].z)/dd)/rad:0)}
+ const tz=profTerr(P),tOn=!!tz;
  g+=`<path d="M${X(0)} ${H-Bm} ${P.map(p=>`L${X(p.d).toFixed(1)} ${Y(p.z).toFixed(1)}`).join(' ')} L${X(D)} ${H-Bm}Z" fill="var(--ice)" fill-opacity=".14"/>`;
- for(let i=0;i<P.length-1;i++)g+=`<line x1="${X(P[i].d).toFixed(1)}" y1="${Y(P[i].z).toFixed(1)}" x2="${X(P[i+1].d).toFixed(1)}" y2="${Y(P[i+1].z).toFixed(1)}" stroke="${sCol(sl[i])||'var(--ice)'}" stroke-width="3" stroke-linecap="round"/>`;
+ for(let i=0;i<P.length-1;i++)g+=`<line x1="${X(P[i].d).toFixed(1)}" y1="${Y(P[i].z).toFixed(1)}" x2="${X(P[i+1].d).toFixed(1)}" y2="${Y(P[i+1].z).toFixed(1)}" stroke="${(tOn?(tz[i]&&sCol(tz[i].e)):sCol(sl[i]))||'var(--ice)'}" stroke-width="${tOn?4:3}" stroke-linecap="round"/>`;
+ if(tOn){const C={red:'#d6402b',orange:'#ff7a1a',green:'#2e9e5b'};for(let i=0;i<P.length-1;i++){const t=tz[i];if(t&&C[t.cls])g+=`<rect x="${X(P[i].d).toFixed(1)}" y="${H-Bm+2}" width="${Math.max(.6,X(P[i+1].d)-X(P[i].d)).toFixed(1)}" height="5" fill="${C[t.cls]}"/>`}}
  g+=`<text x="${Lm}" y="${Tm-1}" font-size="11" fill="currentColor" opacity=".7">m</text><g id="pcur" style="display:none"><line id="pcl" y1="${Tm}" y2="${H-Bm}" stroke="currentColor" stroke-opacity=".5"/><circle id="pcc" r="5" fill="var(--acc)" stroke="#fff" stroke-width="2"/></g>`;
- s.innerHTML=g;let up=0,dw=0,la=P[0].z;P.forEach(p=>{const dz=p.z-la;if(Math.abs(dz)>=3){dz>0?up+=dz:dw-=dz;la=p.z}});const mx=Math.max(...sl.map(Math.abs)),st30=sl.reduce((a,v,i)=>a+(Math.abs(v)>=30?P[i+1].d-P[i].d:0),0);
- $('profStats').innerHTML=[['Mesafe',fmtD(D)],['En düşük / en yüksek',`${Math.round(z0)} / ${Math.round(z1)} m`],['Tırmanış / iniş',`+${Math.round(up)} / −${Math.round(dw)} m`],['En dik bölüm',`~${Math.round(mx)}°`],['30° ve üstü',st30>0?fmtD(st30):'yok'],['Kaynak',profSrc==='trk'?'GPS yüksekliği':profSrc==='rte'?'GPX dosyası':'Arazi modeli (90 m) · '+esc(profLineName)]].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
+ s.innerHTML=g;$('profLgN').innerHTML=tOn?`<b>Çizgi rengi: yamaç (arazi) eğimi</b> — çığ riski hesabından (${esc(RR.lab)}). Alttaki şerit: GRM risk (yeşil / turuncu / kırmızı).`:`<b>Çizgi rengi: hat boyunca eğim</b> (yürüdüğün yolun eğimi; yamacın eğimi değildir, çığ için çoğu zaman düşük çıkar). Yamaç eğimiyle renklendirmek için <b>Çığ riski → Rotanın riskini hesapla</b>.`;let up=0,dw=0,la=P[0].z;P.forEach(p=>{const dz=p.z-la;if(Math.abs(dz)>=3){dz>0?up+=dz:dw-=dz;la=p.z}});const mx=Math.max(...sl.map(Math.abs)),tmx=tOn?Math.max(...tz.filter(Boolean).map(t=>t.s)):null,st30=sl.reduce((a,v,i)=>a+(Math.abs(v)>=30?P[i+1].d-P[i].d:0),0);
+ $('profStats').innerHTML=[['Mesafe',fmtD(D)],['En düşük / en yüksek',`${Math.round(z0)} / ${Math.round(z1)} m`],['Tırmanış / iniş',`+${Math.round(up)} / −${Math.round(dw)} m`],['Hat boyunca en dik',`~${Math.round(mx)}°`],['Hat boyunca 30°+',st30>0?fmtD(st30):'yok'],...(tOn?[['Yamaç eğimi (arazi) en dik',`~${Math.round(tmx)}°`]]:[]),['Kaynak',profSrc==='trk'?'GPS yüksekliği':profSrc==='rte'?'GPX dosyası':'Arazi modeli (90 m) · '+esc(profLineName)]].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
  s.onpointermove=s.onpointerdown=e=>{const r=s.getBoundingClientRect(),d=(e.clientX-r.left-Lm)/(W-Lm-Rm)*D;let i=0,bd=Infinity;P.forEach((p,k)=>{const v=Math.abs(p.d-d);if(v<bd){bd=v;i=k}});const p=P[i];
   $('pcur').style.display='';$('pcl').setAttribute('x1',X(p.d));$('pcl').setAttribute('x2',X(p.d));$('pcc').setAttribute('cx',X(p.d));$('pcc').setAttribute('cy',Y(p.z));
-  $('profRead').textContent=`${fmtD(p.d)} · ${Math.round(p.z)} m · eğim ~${Math.round(Math.abs(sl[Math.min(i,sl.length-1)]))}°`;
+  const tp=tOn&&tz[Math.min(i,tz.length-1)];$('profRead').textContent=`${fmtD(p.d)} · ${Math.round(p.z)} m · hat eğimi ~${Math.round(Math.abs(sl[Math.min(i,sl.length-1)]))}°${tp?` · yamaç ~${Math.round(tp.s)}° ${asp8(tp.asp)} · ${{red:'yüksek risk',orange:'dikkat',green:'görece uygun'}[tp.cls]||''}`:''}`;
   if(LM&&p.lat!=null){LP=L.circleMarker([p.lat,p.lon],{radius:7,color:'#fff',weight:2,fillColor:'#ff7a1a',fillOpacity:1});lmUpdate()}}}
 new ResizeObserver(()=>renderProf()).observe($('prof'));
 /* ---------- çığ riski ---------- */
@@ -1692,19 +1732,19 @@ function parseGPX(txt){const x=new DOMParser().parseFromString(txt,'application/
  let K=P;if(K.length>5000){const k=Math.ceil(K.length/5000);K=K.filter((_,i)=>i%k===0||i===P.length-1)}return{name:nm,pts:K,wpts:W.slice(0,200)}}
 $('gpxIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const r=parseGPX(await f.text());setRoute(r);toast(`${r.name}: ${r.pts.length} nokta, ${fmtD(polyLen(r.pts))}${r.wpts.length?', '+r.wpts.length+' işaret':''}`);fitted=false;if(LM){const a=r.pts.map(p=>[p[0],p[1]]).concat(r.wpts.map(w=>[w.lat,w.lon]));if(a.length>1){follow=false;FLD.want=false;clearTimeout(FLD.tm);FLD.until=0;fitted=true;updFollow();LM.fitBounds(a,{padding:[30,30],maxZoom:17})}}}catch(err){toast(err.message||'GPX okunamadı')}e.target.value=''};
 /* yüklü rotayı haritada göster (konumdan uzak olsa da); takip kapanır ki harita geri çekilmesin */
-function goRoute(){if(!S.route||S.route.pts.length<1){toast('Önce GPX rota yükle');return}location.hash='harita';
+function goRoute(){if(!S.route||S.route.pts.length<1){toast('Önce GPX rota yükle');return}goSec('harita');
  setTimeout(()=>{if(!LM){toast('Harita yüklenemedi');return}LM.invalidateSize();const a=S.route.pts.map(p=>[p[0],p[1]]).concat((S.route.wpts||[]).map(w=>[w.lat,w.lon]));
   if(!OV.rte){OV.rte=1;store.set('v2_ov',OV);const c=$('ovs').querySelector('[data-k=rte]');if(c)c.checked=true;lmUpdate()}
   follow=false;FLD.want=false;clearTimeout(FLD.tm);FLD.until=0;fitted=true;updFollow();if(a.length>1)LM.fitBounds(a,{padding:[30,30],maxZoom:17});else LM.setView(a[0],16);
   const d=dist(S.lat,S.lon,a[0][0],a[0][1]);toast(`${S.route.name}${S.src!=='none'&&d>2000?' · rotanın başı bulunduğun yerden '+fmtD(d)+' uzakta':''}`)},150)}
 $('rteGo').onclick=goRoute;$('rteGo2').onclick=goRoute;
 $('rteClr').onclick=()=>{if(!S.route)return;if(S.tgt&&S.tgt.route)setTgtPt(null);setRoute(null);LR&&LR.clearLayers();if(LM&&S.src!=='none'){follow=true;fitted=true;updFollow();LM.setView([S.lat,S.lon],15)}toast('Rota kaldırıldı')};
-$('rteFollow').onclick=()=>{if(!S.route||S.route.pts.length<2){toast('Önce GPX rota yükle');return}const e=S.route.pts[S.route.pts.length-1];setTgtPt({lat:e[0],lon:e[1],alt:e[2]!=null?Math.round(e[2]):null,route:true},'rota sonu');location.hash='nav'};
+$('rteFollow').onclick=()=>{if(!S.route||S.route.pts.length<2){toast('Önce GPX rota yükle');return}const e=S.route.pts[S.route.pts.length-1];setTgtPt({lat:e[0],lon:e[1],alt:e[2]!=null?Math.round(e[2]):null,route:true},'rota sonu');goSec('nav')};
 function routeProg(){const R0=S.route;if(!R0||R0.pts.length<2||!routeCum)return null;const P=R0.pts,ky=111320,kx=111320*Math.cos(S.lat*rad);let best={d:Infinity};
  for(let i=1;i<P.length;i++){const ax=(P[i-1][1]-S.lon)*kx,ay=(P[i-1][0]-S.lat)*ky,bx=(P[i][1]-S.lon)*kx,by=(P[i][0]-S.lat)*ky,dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy;let t=l2?-(ax*dx+ay*dy)/l2:0;t=Math.max(0,Math.min(1,t));
   const px=ax+t*dx,py=ay+t*dy,d=Math.hypot(px,py);if(d<best.d)best={d,i,t,side:Math.sign(dx*(-ay)-dy*(-ax))}}
  const tot=routeCum[routeCum.length-1],along=routeCum[best.i-1]+(routeCum[best.i]-routeCum[best.i-1])*best.t;
- let j=best.i;while(j<P.length-1&&routeCum[j]-along<40)j++;return{i:best.i,t:best.t,rem:tot-along,along,tot,off:best.d,side:best.side,next:P[j],pct:along/tot}}
+ let j=best.i;while(j<P.length-1&&routeCum[j]-along<40)j++;const a=P[best.i-1],b=P[best.i],near=[a[0]+(b[0]-a[0])*best.t,a[1]+(b[1]-a[1])*best.t];return{i:best.i,t:best.t,rem:tot-along,along,tot,off:best.d,side:best.side,next:best.d>500?near:P[j],near,far:best.d>500,pct:along/tot}}
 function renderRouteInfo(){const r=S.route,el=$('rteInfo');if(!r){el.textContent='Rota yüklü değil. Planladığın GPX dosyasını yükle; haritada çizilir, kalan mesafe ve sapma gösterilir.';return}
  const p=routeProg();el.innerHTML=`<b>${esc(r.name)}</b> · ${fmtD(polyLen(r.pts))}${r.pts.some(q=>q[2]!=null)?' · yükseklikli':''}${p?`<br>Kalan ${fmtD(p.rem)} (%${Math.round(p.pct*100)} tamam) · rotaya uzaklık ${Math.round(p.off)} m`:''}`}
 /* ---------- ölçüm (pergel) ---------- */
@@ -1718,7 +1758,7 @@ $('msTgt').onclick=()=>{const p=MS.pts[MS.pts.length-1];if(!p){toast('Önce nokt
 /* ---------- arazi profili (hat) ---------- */
 async function demProfile(poly,label){const L0=polyLen(poly);if(L0<20){toast('Hat çok kısa');return}if(L0>40000){toast('Hat 40 km\'den uzun; profil çizilmez');return}
  const pts=resample(poly,Math.max(25,L0/99));try{const z=await dem(pts);profLine=pts.map((p,i)=>({...p,z:z[i]}));profLineName=label;profSrc='dem';
-  $('profSrc').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v==='dem'));$('profTgtRow').hidden=false;renderProf();location.hash='profil'}catch(e){demErr(e)}}
+  $('profSrc').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v==='dem'));$('profTgtRow').hidden=false;renderProf();goSec('profil')}catch(e){demErr(e)}}
 let profLineName='';
 /* ---------- rota risk modeli (GRM, Skitourenguru benzeri basitleştirilmiş) ---------- */
 const ASP=['K','KD','D','GD','G','GB','B','KB'];let critAsp=store.get('v2_casp',[]),RR=null,LR=null;
@@ -1732,7 +1772,7 @@ let critEl=store.get('v2_cel',null);$('critEl').value=critEl??'';$('critEl').oni
 /* Bültende kritik verilmeyen bakı ya da kritik yüksekliğin altı → elverişli yamaç: bir alt seviye (en fazla bir kez) */
 const effLvl=(asp,z)=>{const fav=(critAsp.length&&asp!=null&&!critAsp.includes(asp8(asp)))||(critEl!=null&&z!=null&&z<critEl);return fav?Math.max(1,lvl-1):lvl};
 async function wcRoute(R0){try{const c=await wcAt(R0.s);if(RR!==R0)return;R0.s.forEach((s,i)=>s.lc=c[i]);R0.wcOk=true}catch(_){R0.wcOk=false}if(RR===R0){scoreRoute();drawRR()}}
-function scoreRoute(){if(!RR)return;if(!RR.wc){RR.wc=1;wcRoute(RR)}const n=RR.s.length,len=RR.step;let g=0,o=0,r=0;RR.s.forEach(s=>{const L2=effLvl(s.asp,s.z);s.cls=grm(L2,s.slope+(s.np?0:demPad))[0];s.lv=L2;if(s.cls==='red')r+=len;else if(s.cls==='orange')o+=len;else g+=len});
+function scoreRoute(){if(!RR)return;setTimeout(()=>renderProf(),0);if(!RR.wc){RR.wc=1;wcRoute(RR)}const n=RR.s.length,len=RR.step;let g=0,o=0,r=0;RR.s.forEach(s=>{const L2=effLvl(s.asp,s.z);s.cls=grm(L2,s.slope+(s.np?0:demPad))[0];s.lv=L2;if(s.cls==='red')r+=len;else if(s.cls==='orange')o+=len;else g+=len});
  const mx=Math.max(...RR.s.map(s=>s.slope)),all=r>=50?'red':r+o>=50?'orange':'green',lab={red:'Yüksek risk',orange:'Dikkat',green:'Görece düşük risk'}[all];
  const crux=[];let cur=null;RR.s.forEach((s,i)=>{if(s.cls==='red'||s.cls==='orange'){if(!cur)cur={a:i,b:i,mx:s.slope,c:s.cls};else{cur.b=i;cur.mx=Math.max(cur.mx,s.slope);if(s.cls==='red')cur.c='red'}}else if(cur){crux.push(cur);cur=null}});if(cur)crux.push(cur);
  crux.sort((a,b)=>b.mx-a.mx);
@@ -1741,7 +1781,8 @@ function scoreRoute(){if(!RR)return;if(!RR.wc){RR.wc=1;wcRoute(RR)}const n=RR.s.
  $('rrCrux').innerHTML=crux.slice(0,5).map((c,k)=>{const s=RR.s[Math.floor((c.a+c.b)/2)];return`<li><span><b style="color:${c.c==='red'?'#d6402b':'#c56a00'}">${k+1}.</b> ${fmtD(RR.s[c.a].d)}–${fmtD(RR.s[c.b].d+len)} · ~${Math.round(c.mx)}° · ${asp8(s.asp)} bakı</span><button class="gh sm" data-ci="${Math.floor((c.a+c.b)/2)}">Haritada</button></li>`}).join('')||'<li class="note">Kritik bölüm yok</li>';
  drawRR()}
 function drawRR(){if(!LR)return;LR.clearLayers();if(!RR)return;const C={red:'#d6402b',orange:'#ff7a1a',green:'#2e9e5b'};for(let i=0;i<RR.s.length-1;i++){const a=RR.s[i],b=RR.s[i+1];L.polyline([[a.lat,a.lon],[b.lat,b.lon]],{color:C[a.cls],weight:7,opacity:.85}).bindTooltip(`~${Math.round(a.slope)}°${a.np?' (hassas model)':' (+'+demPad+'° pay)'} · ${asp8(a.asp)} · seviye ${a.lv}${a.lc===10?' · orman':''}`).addTo(LR)}}
-$('rrCrux').onclick=e=>{const b=e.target.closest('button[data-ci]');if(!b||!LM)return;const s=RR.s[+b.dataset.ci];location.hash='harita';LM.setView([s.lat,s.lon],16);follow=false;FLD.want=false;clearTimeout(FLD.tm);FLD.until=0;updFollow()};
+let cruxM=null;$('rrCrux').onclick=e=>{const b=e.target.closest('button[data-ci]');if(!b||!LM||!RR)return;const s=RR.s[+b.dataset.ci];if(!s)return;stopFollow();goSec('harita');
+ setTimeout(()=>{LM.invalidateSize();LM.setView([s.lat,s.lon],16,{animate:false});if(cruxM)cruxM.remove();cruxM=L.circleMarker([s.lat,s.lon],{radius:14,color:'#d6402b',weight:4,fill:false,className:'cruxPulse'}).addTo(LM).bindTooltip(`Kritik bölüm ${b.closest('li').querySelector('b').textContent} · ~${Math.round(s.slope)}° · ${asp8(s.asp)}`,{permanent:true,direction:'top',className:'lbl'});setTimeout(()=>{if(cruxM){cruxM.remove();cruxM=null}},15000)},120)};
 $('rrBtn').onclick=async()=>{let poly=null,name='';const src=$('rrSrc').value;
  if(src==='rte'&&S.route)poly=S.route.pts,name=S.route.name;else if(src==='trk'&&S.track.length>1)poly=S.track,name='kayıtlı iz';else if(src==='ms'&&MS.pts.length>1)poly=MS.pts,name='ölçüm hattı';else if(src==='tgt'&&S.tgt)poly=[[S.lat,S.lon],[S.tgt.lat,S.tgt.lon]],name='hedefe düz hat';
  if(!poly){toast('Seçilen kaynak boş');return}const L0=polyLen(poly);if(L0>30000){toast('Rota 30 km\'den uzun; parçalara böl');return}
