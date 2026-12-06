@@ -746,6 +746,8 @@ pre{background:light-dark(#f2f6f9,#0e1f2d);border-radius:10px;padding:12px;white
 .fig{position:relative;height:clamp(300px,62vw,460px);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:light-dark(#f7fafc,#0e1f2d)}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .fbar,.mInfo,.mCtl,.sheet button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,select,textarea{font-size:16px!important}
+@media (max-height:540px){.lmap.full .mCtl{flex-flow:column wrap;max-height:calc(100dvh - 200px);align-content:flex-start;gap:4px}.lmap.full .mCtl button{width:40px;height:40px;font-size:18px}.lmap.full .mCtl button svg{width:26px;height:26px}
+ .lmap.full .leaflet-control-zoom a{width:36px;height:36px;line-height:36px}.lmap.full .mInfo{margin-left:120px!important;max-width:min(52vw,420px)!important;max-height:calc(100dvh - 150px);overflow:auto}.lmap.full .fbar{padding-top:3px;padding-bottom:max(3px,env(safe-area-inset-bottom))}.lmap.full .fbar button{min-height:40px}}
 html.fullOn .fbar,html.fullOn .mInfo,html.fullOn .gHint,html.fullOn .fab,html.fullOn .undoBar{touch-action:none}html.fullOn body{overscroll-behavior:none}
 .fig.dhF{height:200px;margin-top:8px}.dhG{margin-top:6px}.dhR{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}.dhR i{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}.dhL{flex-basis:100%;padding-left:22px;font-size:13px}.mono{font-family:ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}.tcG{font-size:13px}
 .fa{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
@@ -1573,7 +1575,8 @@ function rotIco(){const b=$('fRot');if(!b)return;const be=LM&&LM.getBearing?LM.g
  b.classList.toggle('on',ROT==='h');b.title=ROT==='h'?'Yön yukarı: harita gittiğin yöne döner. Dokun: kuzey yukarı':'Kuzey yukarı. Dokun: yön yukarı (pusula / hareket yönü)'}
 function rotApply(force){if(!LM||!LM.setBearing)return;const t=performance.now();if(!force&&t-rotT<120)return;
  let want=0;if(ROT==='h'){if(!rotHas())return;want=(360-heading().h)%360}
- const cur=(LM.getBearing()%360+360)%360;if(!force&&angd(cur,want)<3)return;rotT=t;LM.setBearing(want);rotIco()}
+ const cur=(LM.getBearing()%360+360)%360;if(!force&&angd(cur,want)<3)return;rotT=t;LM.setBearing(want);rotIco();clearTimeout(rotApply.u);rotApply.u=setTimeout(rotTiles,150)}
+function rotTiles(){if(LM)LM.eachLayer(l=>{if(l instanceof L.GridLayer&&l._update&&l._map)try{l._update()}catch(_){}})}
 function rotToggle(){ROT=ROT==='h'?'n':'h';store.set('v2_rot',ROT);
  if(ROT==='h'){if(!cmpOn)$('cmpBtn').click();toast(rotHas()?'Yön yukarı: harita gittiğin yöne döner. Kırmızı ok kuzeyi gösterir.':'Yön yukarı: pusula izni ver ya da yürümeye başla; yön gelince harita döner.')}else toast('Kuzey yukarı');
  rotApply(true);rotIco()}
