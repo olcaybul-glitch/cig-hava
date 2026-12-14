@@ -1,5 +1,5 @@
 /* Çığ & Dağ Hava — service worker. © 2026 Olcay. */
-const VER = '1.2.0-84854a17';
+const VER = '1.3.0-251ca830';
 const SHELL_C = 'shell-' + VER;
 const TILE_C = 'tiles-v1';
 const FONT_C = 'fonts-v1';
@@ -31,8 +31,8 @@ self.addEventListener('fetch', e => {
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
 
-  // Ayrı test sayfaları (acil-demo) bu service worker'ın dışında kalır
-  if (u.pathname.includes('/acil-demo/')) return;
+  // Ayrı uygulamalar (acil-demo, mountain-sos) kendi service worker'larıyla çalışır; ana uygulamanın kabuğuna karışmasın
+  if (u.pathname.includes('/acil-demo/') || u.pathname.includes('/mountain-sos/')) return;
 
   // Sayfa: önce ağ, yoksa önbellekteki uygulama
   if (r.mode === 'navigate') {
