@@ -1,5 +1,6 @@
 /* Acil demo — ayrı test sayfası service worker'ı (yalnızca /acil-demo/) */
-const C = 'acil-demo-v20';
+const C = 'acil-demo-v21';
+const LB = 'acildemo-lib'; // 3D kütüphanesi (MapLibre): ilk açılışta saklanır, çevrimdışı da çalışır
 const T = 'acildemo-karolar'; // harita karoları: görüntülenen alanlar çevrimdışı açılır
 const trim = c => c.keys().then(k => { if (k.length > 12000) return Promise.all(k.slice(0, k.length - 11000).map(x => c.delete(x))); });
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html'])).then(() => self.skipWaiting())));
@@ -10,6 +11,10 @@ self.addEventListener('fetch', e => {
   if (/(^|\.)(tile\.opentopomap\.org|arcgisonline\.com|tile\.openstreetmap\.org)$/.test(u.hostname)) {
     const k = r.url.replace(/^https:\/\/[abc]\.tile\.opentopomap\.org\//, 'https://a.tile.opentopomap.org/'); // a/b/c alt alanları tek anahtar
     e.respondWith(caches.open(T).then(c => c.match(k).then(m => m || fetch(r).then(res => { if (res.ok) { c.put(k, res.clone()); if (Math.random() < .03) trim(c); } return res; }))));
+    return;
+  }
+  if (u.origin === location.origin && u.pathname.includes('/vendor/')) {
+    e.respondWith(caches.open(LB).then(c => c.match(r.url).then(m => m || fetch(r).then(res => { if (res.ok) c.put(r.url, res.clone()); return res; }))));
     return;
   }
   if (r.mode === 'navigate') {

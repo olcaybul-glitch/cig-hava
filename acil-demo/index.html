@@ -700,6 +700,16 @@ svg.leaflet-image-layer.leaflet-interactive path {
 .undoBar button{min-height:40px;background:#ffb74d;color:#1a0d00;border:0}
 .oldBar{position:sticky;top:0;z-index:35;margin:8px;background:#fff3cd;color:#3d2e00;border:2px solid #e0a800;border-radius:12px;padding:10px 12px;font-size:14px}
 .fab{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:30;min-height:52px;border-radius:26px;padding:0 18px;font-weight:800;box-shadow:0 4px 14px #0006}
+
+#v3{position:fixed;inset:0;z-index:4000;background:#0b1622}#v3[hidden]{display:none}
+#v3map{position:absolute;inset:0}
+.v3bar{position:absolute;top:max(8px,env(safe-area-inset-top));left:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;z-index:2}
+.v3bar button{min-height:40px;padding:6px 12px;border-radius:10px;border:0;background:rgba(255,255,255,.94);color:#111;font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+#v3x{background:#1c3b57!important;color:#fff!important}
+.v3inf{position:absolute;left:50%;transform:translateX(-50%);bottom:max(34px,calc(env(safe-area-inset-bottom) + 30px));background:rgba(0,0,0,.6);color:#fff;font-size:13px;padding:4px 10px;border-radius:8px;z-index:2;pointer-events:none;max-width:90%;text-align:center}
+.v3me{width:18px;height:18px;border-radius:50%;background:#1c7ed6;border:3px solid #fff;box-shadow:0 0 0 2px rgba(28,126,214,.4)}
+.v3tg{font-size:26px;color:#e03131;text-shadow:0 0 3px #fff;line-height:1}
+body.v3on{overflow:hidden}
 </style>
 <style>
 /* VOICE: sakin, net, acil durum kartı — panikte, eldivenle okunur
@@ -1562,9 +1572,9 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 const LEG=[['dot','#1f6fa3','Ben (konum, doğruluk halkası, bakış yönü)'],['ln','#e91e63','İz kaydı (yürüdüğün)'],['ln d','#6a1b9a','GPX rota (kalın kısmı: geçtiğin)'],['dot','#ff7a1a','Hedef'],['ln d','#ff7a1a','Hedefe düz hat'],['dot','#2e9e5b','Kayıtlı noktalar'],['ln d','#c99700','Kerteriz çizgileri'],['ln','#00897b','Ölçüm (pergel)'],['dot','#d6402b','Çığ kaydı']];
 /* harita içi kontroller ve saha çubuğu */
 function fieldInit(){const C=LM.getContainer();
- const FC=L.Control.extend({onAdd(){const d=L.DomUtil.create('div','mCtl');d.innerHTML='<button type="button" id="fRot" aria-label="Harita yönü"></button><button type="button" id="fFollow" aria-label="Konuma dön ve takip et">⌖</button><button type="button" id="fFit" title="Ben, hedef ve rota" aria-label="Önemlileri göster">◎</button><button type="button" id="fFull" title="Saha ekranı" aria-label="Saha ekranı">⛶</button><button type="button" id="fLeg" title="Renklerin anlamı" aria-label="Lejant">ⓘ</button><button type="button" id="fSun" title="Güneş ve arazi gölgesi" aria-label="Güneş ve gölge">☀</button>';
+ const FC=L.Control.extend({onAdd(){const d=L.DomUtil.create('div','mCtl');d.innerHTML='<button type="button" id="fRot" aria-label="Harita yönü"></button><button type="button" id="fFollow" aria-label="Konuma dön ve takip et">⌖</button><button type="button" id="fFit" title="Ben, hedef ve rota" aria-label="Önemlileri göster">◎</button><button type="button" id="fFull" title="Saha ekranı" aria-label="Saha ekranı">⛶</button><button type="button" id="fLeg" title="Renklerin anlamı" aria-label="Lejant">ⓘ</button><button type="button" id="fSun" title="Güneş ve arazi gölgesi" aria-label="Güneş ve gölge">☀</button><button type="button" id="f3d" title="3D arazi görünümü" aria-label="3D harita" style="font-weight:700;font-size:14px">3D</button>';
   L.DomEvent.disableClickPropagation(d);L.DomEvent.disableScrollPropagation(d);return d}});new FC({position:'topleft'}).addTo(LM);
- $('fFollow').onclick=()=>{LM.closePopup();setFollow(!follow)};$('fFit').onclick=()=>{LM.closePopup();fitImp()};$('fFull').onclick=()=>setFull(!isFull());$('fLeg').onclick=()=>{const g=$('mLeg');g.hidden=!g.hidden};$('fRot').onclick=e=>{L.DomEvent.stop(e);rotToggle()};rotIco();
+ $('fFollow').onclick=()=>{LM.closePopup();setFollow(!follow)};$('fFit').onclick=()=>{LM.closePopup();fitImp()};$('fFull').onclick=()=>setFull(!isFull());$('f3d').onclick=()=>{LM.closePopup();v3Open()};$('fLeg').onclick=()=>{const g=$('mLeg');g.hidden=!g.hidden};$('fRot').onclick=e=>{L.DomEvent.stop(e);rotToggle()};rotIco();
  const X=document.createElement('div');X.innerHTML=`<div class="gHint" id="gHint">Haritayı kaydırmak için <b>iki parmak</b><br>ya da ⛶ saha ekranı</div><div class="xhair" aria-hidden="true"></div>
   <div class="pickBox" role="dialog" aria-label="Haritadan seç"><div><b>Haritayı kaydır, artı işaretini noktanın üstüne getir</b></div><div id="pickTxt" class="note"></div><div class="row"><button type="button" data-p="tgt">🎯 Hedef yap</button><button type="button" class="gh" data-p="wpt">📍 Nokta kaydet</button><button type="button" class="gh" data-p="no">İptal</button></div></div>
   <div class="mLeg" id="mLeg" hidden><b>Renkler</b>${LEG.map(([t,c,l])=>`<div><i class="lgS ${t}" style="--c:${c}"></i>${l}</div>`).join('')}</div>
@@ -1616,6 +1626,7 @@ async function offPack(){if(!LM||!window.caches){toast('Bu tarayıcı çevrimdı
  d.querySelector('#opX').onclick=closeSheet;
  d.querySelector('#opGo').onclick=async()=>{const B=d.querySelector('#opGo'),info=d.querySelector('#opBar');B.disabled=true;
   info.textContent='Arazi karoları…';let nd=0;try{nd=await saveDem(bd)}catch(_){}
+  try{await Promise.all(['vendor/maplibre-gl.js','vendor/maplibre-gl.css'].map(u=>fetch(u)))}catch(_){}
   const c=await caches.open(TC);let done=0,fail=0,i=0;
   const work=async()=>{while(i<list.length){const u=list[i++];try{if(!(await c.match(u))){const r=await fetch(u,{mode:'cors'});if(r.ok)await c.put(u,r);else fail++}}catch(_){fail++}done++;if(done%15===0)info.textContent=`Harita ${done}/${list.length}`}};
   await Promise.all(Array.from({length:6},work));
@@ -1782,6 +1793,78 @@ function fazInit(){/* harita hazır olduktan sonra */
  setInterval(()=>{if(SH.on&&SH.t==null)shRedraw()},5*6e4);
  ckInit();shareOpen();window.addEventListener('hashchange',shareOpen);window.__F={SUN,shareUrl,shareDec,closeSheet,sunHours}}
 
+/* ---------- 3D harita: MapLibre GL (BSD-3), yalnızca istenince yüklenir ----------
+   arazi: Mapterhorn karoları uygulamanın kendi okuyucusundan (mtRaw → önbellek / çevrimdışı paket)
+   altlık: Esri topoğrafik ya da uydu (çevrimdışı paketle aynı), OpenTopoMap */
+const V3={map:null,lib:null,base:null,tm:null,me:null,tg:null,pop:null};
+const V3B={etopo:['Topo',['https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}'],'© Esri'],
+ sat:['Uydu',['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],'© Esri, Maxar, Earthstar Geographics'],
+ topo:['OpenTopo',['https://a.tile.opentopomap.org/{z}/{x}/{y}.png','https://b.tile.opentopomap.org/{z}/{x}/{y}.png','https://c.tile.opentopomap.org/{z}/{x}/{y}.png'],'© OpenTopoMap (CC-BY-SA), © OSM']};
+function v3GL(){try{const c=document.createElement('canvas');return!!(c.getContext('webgl2')||c.getContext('webgl'))}catch(_){return false}}
+function v3Load(){if(window.maplibregl)return Promise.resolve();return V3.lib||(V3.lib=new Promise((ok,no)=>{
+ const l=document.createElement('link');l.rel='stylesheet';l.href='vendor/maplibre-gl.css';document.head.appendChild(l);
+ const s=document.createElement('script');s.src='vendor/maplibre-gl.js';s.onload=ok;s.onerror=()=>{V3.lib=null;no(new Error('3D kütüphanesi yüklenemedi'))};document.head.appendChild(s)}))}
+let V3FLAT=null;/* veri olmayan yer (deniz) için düz arazi karosu: terrarium 0 m = rgb(128,0,0) */
+async function v3Flat(){if(V3FLAT)return V3FLAT;const c=document.createElement('canvas');c.width=c.height=MW;const x=c.getContext('2d');x.fillStyle='rgb(128,0,0)';x.fillRect(0,0,MW,MW);
+ const b=await new Promise(r=>c.toBlob(r,'image/png'));V3FLAT=await b.arrayBuffer();return V3FLAT}
+function v3Proto(){if(V3.proto)return;V3.proto=1;
+ maplibregl.addProtocol('mtdem',async p=>{const m=/mtdem:\/\/(\d+)\/(\d+)\/(\d+)/.exec(p.url);if(!m)throw new Error('url');
+  let b=null;try{b=await mtRaw(+m[1],+m[2],+m[3])}catch(_){}const ab=b?(b instanceof ArrayBuffer?b.slice(0):b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)):(await v3Flat()).slice(0);return{data:ab}})}
+function v3Style(base){const B=V3B[base]||V3B.etopo;return{version:8,
+ sources:{base:{type:'raster',tiles:B[1],tileSize:256,maxzoom:base==='topo'?17:18,attribution:B[2]},
+  dem:{type:'raster-dem',tiles:['mtdem://{z}/{x}/{y}'],tileSize:MW,maxzoom:MT_LO,encoding:'terrarium',attribution:'Arazi: Mapterhorn'},
+  hs:{type:'raster-dem',tiles:['mtdem://{z}/{x}/{y}'],tileSize:MW,maxzoom:MT_LO,encoding:'terrarium'}},
+ layers:[{id:'base',type:'raster',source:'base'},{id:'hs',type:'hillshade',source:'hs',paint:{'hillshade-exaggeration':base==='sat'?.15:.35,'hillshade-shadow-color':'#2b3440'}}],
+ terrain:{source:'dem',exaggeration:1.25},sky:{'sky-color':'#9cc7ec','horizon-color':'#e8f1f8','fog-color':'#e8f1f8','sky-horizon-blend':.6,'horizon-fog-blend':.6,'fog-ground-blend':.4}}}
+function v3Lines(){const fc=(c,p)=>({type:'Feature',properties:p||{},geometry:{type:'LineString',coordinates:c}});const F=[];
+ if(S.route&&S.route.pts&&S.route.pts.length>1)F.push(fc(S.route.pts.map(p=>[p[1],p[0]]),{k:'rte'}));
+ if(S.track&&S.track.length>1)F.push(fc(S.track.map(p=>[p[1],p[0]]),{k:'trk'}));
+ if(S.tgt&&S.src!=='none')F.push(fc([[S.lon,S.lat],[S.tgt.lon,S.tgt.lat]],{k:'tgt'}));
+ return{type:'FeatureCollection',features:F}}
+function v3Overlay(){const m=V3.map;if(!m)return;const d=v3Lines();V3.kinds=d.features.map(f=>f.properties.k);
+ if(m.getSource('ln'))m.getSource('ln').setData(d);
+ else{m.addSource('ln',{type:'geojson',data:d});
+  m.addLayer({id:'ln-c',type:'line',source:'ln',filter:['==',['get','k'],'rte'],paint:{'line-color':'#fff','line-width':7,'line-opacity':.85},layout:{'line-join':'round','line-cap':'round'}});
+  m.addLayer({id:'ln-r',type:'line',source:'ln',filter:['==',['get','k'],'rte'],paint:{'line-color':'#e8590c','line-width':4},layout:{'line-join':'round','line-cap':'round'}});
+  m.addLayer({id:'ln-t',type:'line',source:'ln',filter:['==',['get','k'],'trk'],paint:{'line-color':'#c2255c','line-width':3}});
+  m.addLayer({id:'ln-g',type:'line',source:'ln',filter:['==',['get','k'],'tgt'],paint:{'line-color':'#1c7ed6','line-width':2.5,'line-dasharray':[2,2]}})}
+ const mk=(cls,txt)=>{const e=document.createElement('div');e.className=cls;e.textContent=txt||'';return e};
+ if(S.src!=='none'){if(!V3.me)V3.me=new maplibregl.Marker({element:mk('v3me')}).setLngLat([S.lon,S.lat]).addTo(m);else V3.me.setLngLat([S.lon,S.lat])}
+ if(S.tgt){if(!V3.tg)V3.tg=new maplibregl.Marker({element:mk('v3tg','◎'),anchor:'center'}).setLngLat([S.tgt.lon,S.tgt.lat]).addTo(m);else V3.tg.setLngLat([S.tgt.lon,S.tgt.lat])}
+ else if(V3.tg){V3.tg.remove();V3.tg=null}}
+function v3Bounds(){const pts=[];if(S.route&&S.route.pts)S.route.pts.forEach(p=>pts.push([p[1],p[0]]));if(S.tgt)pts.push([S.tgt.lon,S.tgt.lat]);if(S.src!=='none')pts.push([S.lon,S.lat]);
+ if(!pts.length){const c=LM?LM.getCenter():{lat:S.lat||39,lng:S.lon||35};return{c:[c.lng,c.lat]}}
+ if(pts.length===1)return{c:pts[0]};let a=[180,90,-180,-90];pts.forEach(([x,y])=>{a=[Math.min(a[0],x),Math.min(a[1],y),Math.max(a[2],x),Math.max(a[3],y)]});
+ if(a[2]-a[0]<.004&&a[3]-a[1]<.004)return{c:[(a[0]+a[2])/2,(a[1]+a[3])/2]};return{b:[[a[0],a[1]],[a[2],a[3]]]}}
+function v3Fit(){const m=V3.map;if(!m)return;const f=v3Bounds();
+ if(f.b)m.fitBounds(f.b,{padding:{top:70,bottom:60,left:40,right:40},pitch:60,bearing:m.getBearing(),duration:0,maxZoom:15});
+ else m.jumpTo({center:f.c,zoom:Math.max(13,LM?LM.getZoom():13),pitch:60})}
+async function v3Open(){if(!v3GL()){toast('Bu cihazda 3D (WebGL) desteklenmiyor');return}
+ let el=$('v3');if(!el){el=document.createElement('div');el.id='v3';el.innerHTML=`<div id="v3map"></div>
+  <div class="v3bar"><button type="button" id="v3x">✕ 2D</button><button type="button" id="v3b"></button><button type="button" id="v3f">⤢ Rota</button><button type="button" id="v3n">⬆ K</button><button type="button" id="v3m">◉ Ben</button></div>
+  <div class="v3inf" id="v3i">İki parmakla eğ / döndür · yüksekliği görmek için dokun</div>`;document.body.appendChild(el)}
+ el.hidden=false;document.body.classList.add('v3on');$('v3i').textContent='3D yükleniyor…';
+ try{await v3Load()}catch(e){el.hidden=true;document.body.classList.remove('v3on');toast(e.message+(navigator.onLine?'':' — çevrimdışı: önce internetle bir kez aç ya da dağ paketini indir'));return}
+ v3Proto();V3.base=V3.base||(baseK==='sat'?'sat':(!navigator.onLine||baseK==='etopo')?'etopo':baseK==='topo'?'topo':'etopo');
+ $('v3b').textContent=V3B[V3.base][0];
+ if(V3.map){V3.map.remove();V3.map=null;V3.me=V3.tg=null}
+ const f=v3Bounds(),m=V3.map=new maplibregl.Map({container:'v3map',style:v3Style(V3.base),center:f.c||[(f.b[0][0]+f.b[1][0])/2,(f.b[0][1]+f.b[1][1])/2],zoom:13,pitch:60,maxPitch:80,attributionControl:{compact:true},fadeDuration:0});
+ m.addControl(new maplibregl.NavigationControl({visualizePitch:true,showZoom:true}),'bottom-right');
+ m.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
+ const ready=()=>{if(V3.rd)return;V3.rd=1;v3Overlay();v3Fit();$('v3i').textContent='İki parmakla eğ / döndür · yüksekliği görmek için dokun'};V3.rd=0;
+ m.once('style.load',ready);m.once('load',ready);
+ m.on('error',e=>{if(e&&e.error&&!/mtdem|Failed to fetch|NetworkError|AJAXError/.test(String(e.error.message)))console.warn('3D',e.error)});
+ m.on('click',e=>{const z=m.queryTerrainElevation?m.queryTerrainElevation(e.lngLat):null;const h=z!=null?Math.round(z/1.25):null;
+  if(V3.pop)V3.pop.remove();V3.pop=new maplibregl.Popup({closeButton:false,offset:8}).setLngLat(e.lngLat).setHTML(`<b>${h!=null?h+' m':'kot yok'}</b><br>${fmtP({lat:e.lngLat.lat,lon:e.lngLat.lng})}`).addTo(m)});
+ clearInterval(V3.tm);V3.tm=setInterval(()=>{if(V3.map&&V3.map.isStyleLoaded())v3Overlay()},1500);
+ $('v3x').onclick=v3Close;$('v3f').onclick=v3Fit;$('v3n').onclick=()=>m.easeTo({bearing:0,duration:400});
+ $('v3m').onclick=()=>{if(S.src==='none'){toast('Konum yok');return}m.easeTo({center:[S.lon,S.lat],zoom:Math.max(m.getZoom(),14),duration:500})};
+ $('v3b').onclick=()=>{const k=Object.keys(V3B);V3.base=k[(k.indexOf(V3.base)+1)%k.length];$('v3b').textContent=V3B[V3.base][0];
+  /* yalnızca altlık kaynağı değişir: arazi, gölge, rota ve işaretler yerinde kalır */
+  const st=v3Style(V3.base);try{m.removeLayer('base');m.removeSource('base')}catch(_){}m.addSource('base',st.sources.base);m.addLayer(st.layers[0],'hs');
+  m.setPaintProperty('hs','hillshade-exaggeration',st.layers[1].paint['hillshade-exaggeration'])};
+ window.__V3=V3}
+function v3Close(){clearInterval(V3.tm);if(V3.map){V3.map.remove();V3.map=null;V3.me=V3.tg=V3.pop=null}const el=$('v3');if(el)el.hidden=true;document.body.classList.remove('v3on')}
 /* ---------- harita yönü: kuzey yukarı / yön yukarı (pusula ya da yürürken hareket yönü) ---------- */
 let ROT=store.get('v2_rot','n'),rotT=0;
 function rotHas(){return S.hdgMag!=null||(S.speed>.8&&S.course!=null&&S.acc<30)}
