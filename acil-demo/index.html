@@ -1836,9 +1836,16 @@ function v3Bounds(){const pts=[];if(S.route&&S.route.pts)S.route.pts.forEach(p=>
  if(!pts.length){const c=LM?LM.getCenter():{lat:S.lat||39,lng:S.lon||35};return{c:[c.lng,c.lat]}}
  if(pts.length===1)return{c:pts[0]};let a=[180,90,-180,-90];pts.forEach(([x,y])=>{a=[Math.min(a[0],x),Math.min(a[1],y),Math.max(a[2],x),Math.max(a[3],y)]});
  if(a[2]-a[0]<.004&&a[3]-a[1]<.004)return{c:[(a[0]+a[2])/2,(a[1]+a[3])/2]};return{b:[[a[0],a[1]],[a[2],a[3]]]}}
-function v3Fit(){const m=V3.map;if(!m)return;const f=v3Bounds();
- if(f.b)m.fitBounds(f.b,{padding:{top:70,bottom:60,left:40,right:40},pitch:60,bearing:m.getBearing(),duration:0,maxZoom:15});
- else m.jumpTo({center:f.c,zoom:Math.max(13,LM?LM.getZoom():13),pitch:60})}
+/* rotayı yukarıdan sığdırır (kütüphanenin eğik sığdırması araziyi hesaba katmaz), sonra kamerayı
+   8 yönde 4 km uzaktaki en alçak taraftan döndürür: dağ, rotanın önüne geçmesin */
+function v3Fit(refine){const m=V3.map;if(!m)return;const f=v3Bounds();let c,z;
+ if(f.b){const cam=m.cameraForBounds(f.b,{padding:{top:80,bottom:80,left:50,right:50},pitch:0,bearing:0});c=maplibregl.LngLat.convert(cam.center);z=cam.zoom-.3}
+ else{c=maplibregl.LngLat.convert(f.c);z=Math.max(13,LM?LM.getZoom():13)}
+ let br=m.getBearing();
+ if(refine){let lo=1e9,best=null;const D=f.b?4000:2500;
+  for(let k=0;k<8;k++){const a=k*Math.PI/4,p=[c.lng+D*Math.sin(a)/(111320*Math.cos(c.lat*Math.PI/180)),c.lat+D*Math.cos(a)/111320];let e=null;try{e=m.queryTerrainElevation(p)}catch(_){}if(e!=null&&e<lo){lo=e;best=k*45}}
+  if(best!=null)br=(best+180)%360}
+ m.jumpTo({center:c,zoom:Math.min(15.5,z),pitch:55,bearing:br})}
 async function v3Open(){if(!v3GL()){toast('Bu cihazda 3D (WebGL) desteklenmiyor');return}
  let el=$('v3');if(!el){el=document.createElement('div');el.id='v3';el.innerHTML=`<div id="v3map"></div>
   <div class="v3bar"><button type="button" id="v3x">✕ 2D</button><button type="button" id="v3b"></button><button type="button" id="v3f">⤢ Rota</button><button type="button" id="v3n">⬆ K</button><button type="button" id="v3m">◉ Ben</button></div>
@@ -1851,13 +1858,14 @@ async function v3Open(){if(!v3GL()){toast('Bu cihazda 3D (WebGL) desteklenmiyor'
  const f=v3Bounds(),m=V3.map=new maplibregl.Map({container:'v3map',style:v3Style(V3.base),center:f.c||[(f.b[0][0]+f.b[1][0])/2,(f.b[0][1]+f.b[1][1])/2],zoom:13,pitch:60,maxPitch:80,attributionControl:{compact:true},fadeDuration:0});
  m.addControl(new maplibregl.NavigationControl({visualizePitch:true,showZoom:true}),'bottom-right');
  m.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
- const ready=()=>{if(V3.rd)return;V3.rd=1;v3Overlay();v3Fit();$('v3i').textContent='İki parmakla eğ / döndür · yüksekliği görmek için dokun'};V3.rd=0;
+ V3.user=0;['dragstart','rotatestart','pitchstart','zoomstart'].forEach(ev=>m.on(ev,e=>{if(e.originalEvent)V3.user=1}));
+ const ready=()=>{if(V3.rd)return;V3.rd=1;v3Overlay();v3Fit(false);$('v3i').textContent='İki parmakla eğ / döndür · yüksekliği görmek için dokun';m.once('idle',()=>{if(!V3.user)v3Fit(true)})};V3.rd=0;
  m.once('style.load',ready);m.once('load',ready);
  m.on('error',e=>{if(e&&e.error&&!/mtdem|Failed to fetch|NetworkError|AJAXError/.test(String(e.error.message)))console.warn('3D',e.error)});
  m.on('click',e=>{const z=m.queryTerrainElevation?m.queryTerrainElevation(e.lngLat):null;const h=z!=null?Math.round(z/1.25):null;
   if(V3.pop)V3.pop.remove();V3.pop=new maplibregl.Popup({closeButton:false,offset:8}).setLngLat(e.lngLat).setHTML(`<b>${h!=null?h+' m':'kot yok'}</b><br>${fmtP({lat:e.lngLat.lat,lon:e.lngLat.lng})}`).addTo(m)});
  clearInterval(V3.tm);V3.tm=setInterval(()=>{if(V3.map&&V3.map.isStyleLoaded())v3Overlay()},1500);
- $('v3x').onclick=v3Close;$('v3f').onclick=v3Fit;$('v3n').onclick=()=>m.easeTo({bearing:0,duration:400});
+ $('v3x').onclick=v3Close;$('v3f').onclick=()=>v3Fit(true);$('v3n').onclick=()=>m.easeTo({bearing:0,duration:400});
  $('v3m').onclick=()=>{if(S.src==='none'){toast('Konum yok');return}m.easeTo({center:[S.lon,S.lat],zoom:Math.max(m.getZoom(),14),duration:500})};
  $('v3b').onclick=()=>{const k=Object.keys(V3B);V3.base=k[(k.indexOf(V3.base)+1)%k.length];$('v3b').textContent=V3B[V3.base][0];
   /* yalnızca altlık kaynağı değişir: arazi, gölge, rota ve işaretler yerinde kalır */
