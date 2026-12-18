@@ -1845,7 +1845,8 @@ function v3Bounds(){const pts=[];if(S.route&&S.route.pts)S.route.pts.forEach(p=>
 /* rotayı yukarıdan sığdırır (kütüphanenin eğik sığdırması araziyi hesaba katmaz), sonra kamerayı
    8 yönde 4 km uzaktaki en alçak taraftan döndürür: dağ, rotanın önüne geçmesin */
 function v3Fit(refine){const m=V3.map;if(!m)return;const f=v3Bounds();let c,z;
- if(f.b){const cam=m.cameraForBounds(f.b,{padding:{top:80,bottom:80,left:50,right:50},pitch:0,bearing:0});c=maplibregl.LngLat.convert(cam.center);z=cam.zoom-.3}
+ if(f.b){const H=m.getContainer().clientHeight,W=m.getContainer().clientWidth,pv=Math.round(Math.min(80,H*.12)),ph=Math.round(Math.min(50,W*.08));
+  const cam=m.cameraForBounds(f.b,{padding:{top:pv+20,bottom:pv,left:ph,right:ph},pitch:0,bearing:0});c=maplibregl.LngLat.convert(cam.center);z=cam.zoom-.3}
  else{c=maplibregl.LngLat.convert(f.c);z=Math.max(13,LM?LM.getZoom():13)}
  let br=m.getBearing();
  if(refine){let lo=1e9,best=null;const D=f.b?4000:2500;
