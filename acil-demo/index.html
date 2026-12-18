@@ -1832,7 +1832,9 @@ function v3Overlay(){const m=V3.map;if(!m)return;const d=v3Lines();V3.kinds=d.fe
  if(S.src!=='none'){if(!V3.me)V3.me=new maplibregl.Marker({element:mk('v3me')}).setLngLat([S.lon,S.lat]).addTo(m);else V3.me.setLngLat([S.lon,S.lat])}
  if(S.tgt){if(!V3.tg)V3.tg=new maplibregl.Marker({element:mk('v3tg','◎'),anchor:'center'}).setLngLat([S.tgt.lon,S.tgt.lat]).addTo(m);else V3.tg.setLngLat([S.tgt.lon,S.tgt.lat])}
  else if(V3.tg){V3.tg.remove();V3.tg=null}}
-function v3Bounds(){const pts=[];if(S.route&&S.route.pts)S.route.pts.forEach(p=>pts.push([p[1],p[0]]));if(S.tgt)pts.push([S.tgt.lon,S.tgt.lat]);if(S.src!=='none')pts.push([S.lon,S.lat]);
+function v3Bounds(){const pts=[];if(S.route&&S.route.pts)S.route.pts.forEach(p=>pts.push([p[1],p[0]]));if(S.tgt)pts.push([S.tgt.lon,S.tgt.lat]);
+ /* konum, rota/hedefe 20 km'den uzaksa sığdırmaya katılmaz (evdeyken rota planlanır) */
+ if(S.src!=='none'){const near=!pts.length||pts.some(([x,y])=>dist(y,x,S.lat,S.lon)<20000);if(near)pts.push([S.lon,S.lat])}
  if(!pts.length){const c=LM?LM.getCenter():{lat:S.lat||39,lng:S.lon||35};return{c:[c.lng,c.lat]}}
  if(pts.length===1)return{c:pts[0]};let a=[180,90,-180,-90];pts.forEach(([x,y])=>{a=[Math.min(a[0],x),Math.min(a[1],y),Math.max(a[2],x),Math.max(a[3],y)]});
  if(a[2]-a[0]<.004&&a[3]-a[1]<.004)return{c:[(a[0]+a[2])/2,(a[1]+a[3])/2]};return{b:[[a[0],a[1]],[a[2],a[3]]]}}
