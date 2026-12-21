@@ -784,6 +784,7 @@ html.fullOn .fbar,html.fullOn .mInfo,html.fullOn .gHint,html.fullOn .fab,html.fu
 .toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#0e2233;color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:9;max-width:92vw}
 html.dk .lmap .leaflet-tile-pane{filter:brightness(.78) contrast(1.08)}html.dk .lmap.sat .leaflet-tile-pane{filter:none}
 .lmap{height:clamp(360px,72vh,640px);border:1px solid var(--line);border-radius:12px;margin-top:8px;background:light-dark(#e8eef2,#0e1f2d);z-index:1}
+.fpPan{position:fixed;left:8px;bottom:calc(84px + env(safe-area-inset-bottom));width:min(520px,calc(100vw - 16px));z-index:60;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px #0006}.fpPan[hidden]{display:none}.fpH{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 10px;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none;border-bottom:1px solid var(--line)}.fpH b{flex:1;font-size:14px}.fpH button{width:34px;height:30px;min-height:0;padding:0;border-radius:6px;font-size:16px}#fpB{padding:6px 8px 4px}#fpB .seg{margin:0 0 4px}#fpB .fig.prof{margin-top:2px!important}#fpB .fig.prof{height:150px;touch-action:none}#fpB #profRead{font-size:13px;min-height:1.3em}
 .lmap{position:relative}
 .lmap.full{position:fixed!important;inset:0;height:100vh;height:100dvh;border-radius:0;margin:0;z-index:40;border:0}
 .full .leaflet-control-attribution{font-size:10px;max-width:60vw}
@@ -913,11 +914,12 @@ html.dk .lmap .leaflet-tile-pane{filter:brightness(.78) contrast(1.08)}html.dk .
  <p class="note" id="mapNote">Haritanın solundaki pergel simgesi ölçüm modunu açar: dokunduğun noktalar arasında mesafe ve kerteriz ölçülür. Ölçüm kapalıyken haritaya dokun: koordinat, uzaklık ve kerteriz görünür; oradan hedef yap, nokta kaydet ya da eğim ve bakı hesapla. Harita altlığı internet ister. Dağa çıkmadan önce bölgeyi açıp "Bu alanı çevrimdışına kaydet"e bas: görünen alan birkaç yakınlaştırma düzeyiyle kaydedilir. iPhone'da Safari ile ana ekrandaki uygulamanın hafızası ayrıdır; kaydı sahada kullanacağın yerden yap.</p>
 </section>
 
+<div id="fpPan" class="fpPan" hidden role="dialog" aria-label="Yükseklik profili"><div class="fpH" id="fpH" title="Sürükleyerek taşı · çift tıkla: yerine döndür"><span aria-hidden="true">⠿</span><b>📈 Yükseklik profili</b><button type="button" id="fpMin" aria-label="Küçült">–</button><button type="button" id="fpX" aria-label="Kapat">✕</button></div><div id="fpB"></div></div>
 <section id="profil" class="card">
  <h2>Yükseklik profili</h2>
  <div class="seg" id="profSrc"></div>
  <div class="row" id="profTgtRow" hidden><button type="button" class="sm" id="profTgt">Hedefe hat</button><button type="button" class="gh sm" id="profRte">GPX rota (arazi)</button><button type="button" class="gh sm" id="profMs">Ölçüm hattı</button><span class="note">Arazi yüksekliği (Copernicus DEM, 90 m) internet ister.</span></div>
- <div class="fig prof" style="margin-top:8px"><svg id="prof" role="img" aria-label="Yükseklik profili"></svg></div>
+ <div class="fig prof" id="profFig" style="margin-top:8px"><svg id="prof" role="img" aria-label="Yükseklik profili"></svg></div>
  <div class="note" id="profRead" style="min-height:1.5em;font-weight:600"></div>
  <div class="kv" id="profStats"></div>
  <p class="note" id="profLgN"></p><div class="lg"><span><i style="background:var(--ice)"></i>30° altı</span><span><i style="background:#e0b000"></i>30–35°</span><span><i style="background:#ff7a1a"></i>35–40°</span><span><i style="background:#d6402b"></i>40–45°</span><span><i style="background:#7b2d8e"></i>45°+</span></div>
@@ -1605,9 +1607,9 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 const LEG=[['dot','#1f6fa3','Ben (konum, doğruluk halkası, bakış yönü)'],['ln','#e91e63','İz kaydı (yürüdüğün)'],['ln d','#6a1b9a','GPX rota (kalın kısmı: geçtiğin)'],['dot','#ff7a1a','Hedef'],['ln d','#ff7a1a','Hedefe düz hat'],['dot','#2e9e5b','Kayıtlı noktalar'],['ln d','#c99700','Kerteriz çizgileri'],['ln','#00897b','Ölçüm (pergel)'],['dot','#d6402b','Çığ kaydı']];
 /* harita içi kontroller ve saha çubuğu */
 function fieldInit(){const C=LM.getContainer();
- const FC=L.Control.extend({onAdd(){const d=L.DomUtil.create('div','mCtl');d.innerHTML='<button type="button" id="fRot" aria-label="Harita yönü"></button><button type="button" id="fFollow" aria-label="Konuma dön ve takip et">⌖</button><button type="button" id="fFit" title="Ben, hedef ve rota" aria-label="Önemlileri göster">◎</button><button type="button" id="fFull" title="Saha ekranı" aria-label="Saha ekranı">⛶</button><button type="button" id="fLeg" title="Renklerin anlamı" aria-label="Lejant">ⓘ</button><button type="button" id="fSun" title="Güneş ve arazi gölgesi" aria-label="Güneş ve gölge">☀</button><button type="button" id="f3d" title="3D arazi görünümü" aria-label="3D harita" style="font-weight:700;font-size:14px">3D</button>';
+ const FC=L.Control.extend({onAdd(){const d=L.DomUtil.create('div','mCtl');d.innerHTML='<button type="button" id="fRot" aria-label="Harita yönü"></button><button type="button" id="fFollow" aria-label="Konuma dön ve takip et">⌖</button><button type="button" id="fFit" title="Ben, hedef ve rota" aria-label="Önemlileri göster">◎</button><button type="button" id="fFull" title="Saha ekranı" aria-label="Saha ekranı">⛶</button><button type="button" id="fLeg" title="Renklerin anlamı" aria-label="Lejant">ⓘ</button><button type="button" id="fSun" title="Güneş ve arazi gölgesi" aria-label="Güneş ve gölge">☀</button><button type="button" id="f3d" title="3D arazi görünümü" aria-label="3D harita" style="font-weight:700;font-size:14px">3D</button><button type="button" id="fProf" title="Yükseklik profili (taşınabilir panel)" aria-label="Yükseklik profili paneli" aria-pressed="false">📈</button>';
   L.DomEvent.disableClickPropagation(d);L.DomEvent.disableScrollPropagation(d);return d}});new FC({position:'topleft'}).addTo(LM);
- $('fFollow').onclick=()=>{LM.closePopup();setFollow(!follow)};$('fFit').onclick=()=>{LM.closePopup();fitImp()};$('fFull').onclick=()=>setFull(!isFull());$('f3d').onclick=()=>{LM.closePopup();v3Open()};$('fLeg').onclick=()=>{const g=$('mLeg');g.hidden=!g.hidden};$('fRot').onclick=e=>{L.DomEvent.stop(e);rotToggle()};rotIco();
+ $('fFollow').onclick=()=>{LM.closePopup();setFollow(!follow)};$('fFit').onclick=()=>{LM.closePopup();fitImp()};$('fFull').onclick=()=>setFull(!isFull());$('fProf').onclick=()=>{LM.closePopup();if(!isFull()){goSec('profil');return}fpSet(!FP.on)};$('f3d').onclick=()=>{LM.closePopup();v3Open()};$('fLeg').onclick=()=>{const g=$('mLeg');g.hidden=!g.hidden};$('fRot').onclick=e=>{L.DomEvent.stop(e);rotToggle()};rotIco();
  const X=document.createElement('div');X.innerHTML=`<div class="gHint" id="gHint">Haritayı kaydırmak için <b>iki parmak</b><br>ya da ⛶ saha ekranı</div><div class="xhair" aria-hidden="true"></div>
   <div class="pickBox" role="dialog" aria-label="Haritadan seç"><div><b>Haritayı kaydır, artı işaretini noktanın üstüne getir</b></div><div id="pickTxt" class="note"></div><div class="row"><button type="button" data-p="tgt">🎯 Hedef yap</button><button type="button" class="gh" data-p="wpt">📍 Nokta kaydet</button><button type="button" class="gh" data-p="no">İptal</button></div></div>
   <div class="mLeg" id="mLeg" hidden><b>Renkler</b>${LEG.map(([t,c,l])=>`<div><i class="lgS ${t}" style="--c:${c}"></i>${l}</div>`).join('')}</div>
@@ -1946,7 +1948,28 @@ $('ovs').onchange=e=>{const k=e.target.dataset.k;if(!k)return;OV[k]=e.target.che
 $('follow').onclick=()=>setFollow(!follow);
 $('fitAll').onclick=()=>fitAll();
 const VPM=document.querySelector('meta[name=viewport]'),VP0=VPM?VPM.content:'';function vpLock(on){document.documentElement.classList.toggle('fullOn',on);if(VPM)VPM.content=on?'width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover':VP0;if(on&&window.scrollX)window.scrollTo(0,window.scrollY)}
-const setFull=on=>{vpLock(on);$('lmap').classList.toggle('full',on);$('mapClose').style.display='none';$('fab').hidden=on;if(LM)LM.attributionControl.setPosition(on?'topright':'bottomright');document.body.style.overflow=on?'hidden':'';if(!on&&FLD.pick)pickEnd();closeSheet();gestureMode();renderCard();setTimeout(()=>{if(!LM)return;LM.invalidateSize();if(follow&&S.src!=='none')LM.panTo([S.lat,S.lon])},80)};
+
+/* ---------- saha ekranında taşınabilir profil paneli: mevcut profil (iz / GPX rota / hat) panele taşınır, kapatınca yerine döner ---------- */
+const FP={on:false,ph:{}};
+function fpSet(on){on=!!on&&isFull();if(on===FP.on)return;FP.on=on;const P=$('fpPan'),B=$('fpB');
+ ['profSrc','profFig','profRead'].forEach(id=>{const e=$(id);if(!e)return;if(on){const c=document.createComment('fp:'+id);e.parentNode.insertBefore(c,e);FP.ph[id]=c;B.appendChild(e)}else if(FP.ph[id]){FP.ph[id].parentNode.insertBefore(e,FP.ph[id]);FP.ph[id].remove();delete FP.ph[id]}});
+ P.hidden=!on;const b=$('fProf');if(b){b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
+ if(on){const o=store.get('v2_fp',{})||{};if(o.x!=null&&o.y!=null){P.style.left=Math.max(0,Math.min(innerWidth-120,o.x))+'px';P.style.top=Math.max(0,Math.min(innerHeight-40,o.y))+'px';P.style.bottom='auto'}else{P.style.left='';P.style.top='';P.style.bottom=''}B.hidden=!!o.min;$('fpMin').textContent=o.min?'+':'–'}
+ /* iz kaydı yoksa ve rota yüklüyse panel rotanın profiliyle açılsın */
+ if(on&&profSrc==='trk'&&S.route&&S.track.filter(p=>p[2]!=null).length<2){const bt=$('profSrc').querySelector('button[data-v=rte]');if(bt)bt.click()}
+ requestAnimationFrame(()=>{try{renderProf()}catch(_){}})}
+(function(){const P=$('fpPan'),h=$('fpH');if(!P)return;let dr=null;
+ h.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const r=P.getBoundingClientRect();dr={dx:e.clientX-r.left,dy:e.clientY-r.top};h.setPointerCapture(e.pointerId);e.preventDefault()});
+ h.addEventListener('pointermove',e=>{if(!dr)return;P.style.left=Math.max(0,Math.min(innerWidth-P.offsetWidth,e.clientX-dr.dx))+'px';P.style.top=Math.max(0,Math.min(innerHeight-h.offsetHeight,e.clientY-dr.dy))+'px';P.style.bottom='auto'});
+ const end=()=>{if(!dr)return;dr=null;store.set('v2_fp',Object.assign(store.get('v2_fp',{})||{},{x:parseFloat(P.style.left),y:parseFloat(P.style.top)}))};h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end);
+ h.addEventListener('dblclick',()=>{store.set('v2_fp',Object.assign(store.get('v2_fp',{})||{},{x:null,y:null}));P.style.left='';P.style.top='';P.style.bottom=''});
+ $('fpMin').onclick=()=>{const o=store.get('v2_fp',{})||{};o.min=!o.min;store.set('v2_fp',o);$('fpB').hidden=o.min;$('fpMin').textContent=o.min?'+':'–';if(!o.min)renderProf()};
+ $('fpX').onclick=()=>fpSet(false);
+ ['pointerdown','touchstart','wheel'].forEach(t=>P.addEventListener(t,e=>e.stopPropagation(),{passive:true}));
+ window.addEventListener('resize',()=>{if(FP.on)renderProf()})})();
+window.__FP=()=>({FP,fpSet});
+
+const setFull=on=>{vpLock(on);if(!on&&typeof fpSet==='function')fpSet(false);$('lmap').classList.toggle('full',on);$('mapClose').style.display='none';$('fab').hidden=on;if(LM)LM.attributionControl.setPosition(on?'topright':'bottomright');document.body.style.overflow=on?'hidden':'';if(!on&&FLD.pick)pickEnd();closeSheet();gestureMode();renderCard();setTimeout(()=>{if(!LM)return;LM.invalidateSize();if(follow&&S.src!=='none')LM.panTo([S.lat,S.lon])},80)};
 $('bigMap').onclick=()=>setFull(true);$('mapClose').onclick=()=>setFull(false);
 function mapItems(){const a=[[S.lat,S.lon]];if(S.tgt)a.push([S.tgt.lat,S.tgt.lon]);S.track.forEach(p=>a.push([p[0],p[1]]));S.wpts.forEach(w=>a.push([w.lat,w.lon]));AV.forEach(([k])=>{const p=S.avl.p[k];if(p)a.push([p.lat,p.lon])});if(S.calc)a.push([S.calc.lat,S.calc.lon]);return a}
 function fitAll(){fitImp()}
