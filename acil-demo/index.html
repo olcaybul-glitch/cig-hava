@@ -1456,6 +1456,31 @@ async function treeline(p){const N=31,sp=150,h=(N-1)/2,pts=[];for(let i=0;i<N;i+
 const WCLayer=window.L&&L.GridLayer?L.GridLayer.extend({createTile(c,done){const cv=document.createElement('canvas');cv.width=cv.height=256;
  wcTile(c.z,c.x,c.y).then(t=>{if(!t)return;const g=cv.getContext('2d'),o=g.createImageData(256,256),q=o.data,f=t.W/256;for(let y=0;y<256;y++)for(let x=0;x<256;x++){if(t.c[Math.floor(y*f)*t.W+Math.floor(x*f)]!==10)continue;const j=(y*256+x)*4;q[j]=20;q[j+1]=130;q[j+2]=50;q[j+3]=120}g.putImageData(o,0,0)}).catch(()=>{}).then(()=>done(null,cv));return cv}}):null;
 let LW=null;
+
+/* ---------- sürekli eğim haritası (≥30°) ve rölyef: ana uygulamadaki katmanlarla aynı yöntem (Mapterhorn, Horn 3×3; 30 m veride +5° güvenlik payı) ---------- */
+async function terrGrid(c){let zm=c.z-1>=MT_HR?MT_HR:Math.max(6,Math.min(MT_LO,c.z-1));
+ for(;;){const sc=Math.pow(2,c.z-1-zm),gx0=c.x*256/sc,gy0=c.y*256/sc,span=256/sc,tx=Math.floor(gx0/MW)-1,ty=Math.floor(gy0/MW)-1,tx1=Math.floor((gx0+span-1e-6)/MW)+1,ty1=Math.floor((gy0+span-1e-6)/MW)+1,need=[];
+  for(let x=tx;x<=tx1;x++)for(let y=ty;y<=ty1;y++)need.push([x,y]);
+  const T=await Promise.all(need.map(([x,y])=>mtTileAt(zm,x,y))),ci=need.findIndex(([x,y])=>x===tx+1&&y===ty+1);
+  if(!T[ci]){if(zm===MT_HR){zm=MT_LO;continue}return null}
+  const nx=tx1-tx+1,ny=ty1-ty+1,SW=nx*MW,SHh=ny*MW,A=new Float32Array(SW*SHh).fill(NaN);
+  need.forEach(([x,y],k)=>{const t=T[k];if(!t)return;const ox=(x-tx)*MW,oy=(y-ty)*MW;for(let r=0;r<MW;r++)A.set(t.h.subarray(r*t.W,r*t.W+MW),(oy+r)*SW+ox)});
+  const H=(gx,gy)=>{const x=Math.floor(gx)-tx*MW,y=Math.floor(gy)-ty*MW;return x<0||y<0||x>=SW||y>=SHh?NaN:A[y*SW+x]};
+  const lat=Math.atan(Math.sinh(Math.PI-2*Math.PI*(gy0+span/2)/(MW*Math.pow(2,zm))))/rad,px=40075016.7*Math.cos(lat*rad)/(MW*Math.pow(2,zm));
+  return{H,gx0,gy0,span,px,hr:zm===MT_HR}}}
+function terrPix(G,x,y){const gx=G.gx0+(x+.5)*G.span/256,gy=G.gy0+(y+.5)*G.span/256,H=G.H;
+ const a=H(gx-1,gy-1),b=H(gx,gy-1),c=H(gx+1,gy-1),d=H(gx-1,gy),f=H(gx+1,gy),g=H(gx-1,gy+1),h=H(gx,gy+1),i=H(gx+1,gy+1);
+ if(a!==a||c!==c||g!==g||i!==i||b!==b||h!==h||d!==d||f!==f)return null;
+ const dzx=((c+2*f+i)-(a+2*d+g))/(8*G.px),dzy=((g+2*h+i)-(a+2*b+c))/(8*G.px);return{sl:Math.atan(Math.hypot(dzx,dzy)),asp:Math.atan2(dzx,-dzy)}}
+const TerrLayer=window.L&&L.GridLayer?L.GridLayer.extend({createTile(c,done){const cv=document.createElement('canvas');cv.width=cv.height=256;const mode=this.options.mode;
+ (async()=>{const G=await terrGrid(c);if(!G)return;const g=cv.getContext('2d'),o=g.createImageData(256,256),q=o.data,pad=G.hr?0:5,col=[[224,176,0],[255,122,26],[214,64,43],[123,45,142]],az=315*rad,zen=45*rad;
+  let tick=performance.now();
+  for(let y=0;y<256;y++){for(let x=0;x<256;x++){const t=terrPix(G,x,y);if(!t)continue;const j=(y*256+x)*4;
+   if(mode==='slope'){const a=t.sl/rad+pad;if(a<30)continue;const k=a<35?0:a<40?1:a<45?2:3;q[j]=col[k][0];q[j+1]=col[k][1];q[j+2]=col[k][2];q[j+3]=150}
+   else{let hs=Math.cos(zen)*Math.cos(t.sl)+Math.sin(zen)*Math.sin(t.sl)*Math.cos(az-t.asp-Math.PI);if(hs<0)hs=0;const dk=Math.max(0,.78-hs);q[j]=25;q[j+1]=30;q[j+2]=40;q[j+3]=Math.round(dk*190)}}
+   if(performance.now()-tick>12){await new Promise(r=>setTimeout(r));tick=performance.now()}}
+  g.putImageData(o,0,0)})().catch(()=>{}).then(()=>done(null,cv));return cv}}):null;
+let LSM=null,LRE=null;window.__TL=()=>({LSM,LRE,terrGrid,terrPix});
 /* Horn 3×3 yöntemi: 9 noktalık düzlem uydurma; tek yönlü farka göre çok daha kararlı */
 function horn9(p,d){const o=[];for(const dy of[1,0,-1])for(const dx of[-1,0,1]){const a=dest(p.lat,p.lon,0,dy*d);o.push(dest(a.lat,a.lon,90,dx*d))}return o}
 function hornCalc(z,d){const[a,b,c,dd,e,f,g,hh,i]=z,gx=((c+2*f+i)-(a+2*dd+g))/(8*d),gy=((a+2*b+c)-(g+2*hh+i))/(8*d);return{z:e,slope:Math.atan(Math.hypot(gx,gy))/rad,asp:(Math.atan2(-gx,-gy)/rad+360)%360}}
@@ -1467,7 +1492,7 @@ function goSec(id){const e=$(id);if(!e)return;try{history.replaceState(null,'','
 const sCol=a=>{a=Math.abs(a);return a>=45?'#7b2d8e':a>=40?'#d6402b':a>=35?'#ff7a1a':a>=30?'#e0b000':null};
 /* ---------- harita (Leaflet) ---------- */
 let LM=null,LG=null,LS=null,LP=null,follow=true,baseK=store.get('v2_base','topo'),OV=Object.assign({trk:1,wpt:1,avl:1,tgt:1,brg:1,slp:1,rte:1,rr:1,frs:0},store.get('v2_ov',{})),lastTap=null,slopeG=store.get('v2_slope',null),fitted=false,topoFail=false;
-const BASES=[['topo','Topoğrafik'],['etopo','Topo (Esri)'],['sat','Uydu'],['osm','Sokak']],OVL=[['trk','İz'],['wpt','Noktalar'],['avl','Çığ kaydı'],['tgt','Hedef hattı'],['brg','Kerterizler'],['slp','Eğim katmanı'],['rte','GPX rota'],['rr','Rota risk renkleri'],['frs','Orman (WorldCover)']];
+const BASES=[['topo','Topoğrafik'],['etopo','Topo (Esri)'],['sat','Uydu'],['osm','Sokak']],OVL=[['trk','İz'],['wpt','Noktalar'],['avl','Çığ kaydı'],['tgt','Hedef hattı'],['brg','Kerterizler'],['slp','Eğim katmanı'],['rte','GPX rota'],['rr','Rota risk renkleri'],['frs','Orman (WorldCover)'],['slm','Eğim haritası ≥30°'],['rel','Rölyef (gölgeli arazi)']];
 $('base').innerHTML=BASES.map(([k,l])=>`<button type="button" data-v="${k}" aria-pressed="${k===baseK}">${l}</button>`).join('');
 $('ovs').innerHTML=OVL.map(([k,l])=>`<label><input type="checkbox" data-k="${k}" ${OV[k]?'checked':''}>${l}</label>`).join('');
 function setBase(k){if(!LM)return;const B=LM._B;Object.values(B).forEach(t=>LM.hasLayer(t)&&LM.removeLayer(t));baseK=k;store.set('v2_base',k);(k==='topo'&&topoFail?B.etopo:B[k]).addTo(LM);$('lmap').classList.toggle('sat',k==='sat');
@@ -1923,6 +1948,10 @@ function mapItems(){const a=[[S.lat,S.lon]];if(S.tgt)a.push([S.tgt.lat,S.tgt.lon
 function fitAll(){fitImp()}
 function lmUpdate(){if(!LM)return;if(ROT==='h')rotApply();LG.clearLayers();if(PL.on&&PL.pts.length){L.polyline(PL.pts,{color:'#6a1b9a',weight:4,dashArray:'8 6'}).addTo(LG);PL.pts.forEach((p,i)=>L.circleMarker(p,{radius:i?5:7,color:'#fff',weight:2,fillColor:'#6a1b9a',fillOpacity:1}).addTo(LG))}const me=[S.lat,S.lon];
  if(WCLayer){if(OV.frs){if(!LW)LW=new WCLayer({minZoom:12,maxZoom:19,maxNativeZoom:16,zIndex:250,attribution:'Orman: © ESA WorldCover project / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium'});if(!LM.hasLayer(LW))LW.addTo(LM);if(LM.getZoom()<12&&!lmUpdate.wz){lmUpdate.wz=1;toast('Orman katmanı 12. yakınlaştırmadan itibaren görünür')}}else if(LW&&LM.hasLayer(LW))LM.removeLayer(LW)}
+ if(TerrLayer){const tg=(on,get,mk,zmin,msg,key)=>{let l=get();if(on){if(!l)l=mk();if(!LM.hasLayer(l))l.addTo(LM);if(LM.getZoom()<zmin&&!lmUpdate[key]){lmUpdate[key]=1;toast(msg)}}else if(l&&LM.hasLayer(l))LM.removeLayer(l)};
+  tg(OV.slm,()=>LSM,()=>LSM=new TerrLayer({mode:'slope',minZoom:11,maxZoom:19,maxNativeZoom:15,zIndex:245,opacity:.8,attribution:'Eğim: © Mapterhorn (Copernicus GLO-30 ve ulusal veriler) · 30 m veride +5° pay'}),11,'Eğim haritası 11. yakınlaştırmadan itibaren görünür','sz');
+  tg(OV.rel,()=>LRE,()=>LRE=new TerrLayer({mode:'relief',minZoom:8,maxZoom:19,maxNativeZoom:15,zIndex:235,opacity:.9,attribution:'Rölyef: © Mapterhorn'}),8,'Rölyef 8. yakınlaştırmadan itibaren görünür','rz');
+  if(OV.slm)$('slopeLg').style.opacity=1}
  if(LR){if(OV.rr&&!LM.hasLayer(LR))LR.addTo(LM);if(!OV.rr&&LM.hasLayer(LR))LM.removeLayer(LR)}
  if(OV.rte&&S.route){if(S.route.pts.length>1)L.polyline(S.route.pts.map(p=>[p[0],p[1]]),{color:'#6a1b9a',weight:4,opacity:.8,dashArray:'10 6'}).addTo(LG);
   {const rp=S.src!=='none'?routeProg():null;if(rp&&rp.off<150&&rp.i){const P=S.route.pts,a=P[rp.i-1],b=P[rp.i],cv=P.slice(0,rp.i).map(p=>[p[0],p[1]]).concat([[a[0]+(b[0]-a[0])*rp.t,a[1]+(b[1]-a[1])*rp.t]]);if(cv.length>1)L.polyline(cv,{color:'#6a1b9a',weight:7,opacity:.55}).addTo(LG)}}S.route.wpts.forEach(w=>L.circleMarker([w.lat,w.lon],{radius:5,color:'#6a1b9a',fillColor:'#fff',fillOpacity:1,weight:2}).bindTooltip(esc(w.name)).addTo(LG))}
