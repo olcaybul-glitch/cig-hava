@@ -1,9 +1,9 @@
 /* Çığ & Dağ Hava — service worker. © 2026 Olcay. */
-const VER = '1.4.3-ef13b5eb';
+const VER = '1.4.4-43b9f8a3';
 const SHELL_C = 'shell-' + VER;
 const TILE_C = 'tiles-v1';
 const FONT_C = 'fonts-v1';
-const SHELL = ["./", "index.html"];
+const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 const TILE_MAX = 1500;
 const TILE_HOSTS = ['tile.openstreetmap.org', 'tile.opentopomap.org', 'server.arcgisonline.com',
   's3.amazonaws.com', 'elevation-tiles-prod'];
