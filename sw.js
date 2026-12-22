@@ -1,5 +1,5 @@
 /* Çığ & Dağ Hava — service worker. © 2026 Olcay. */
-const VER = '1.4.2-4bfb0e0a';
+const VER = '1.4.3-ef13b5eb';
 const SHELL_C = 'shell-' + VER;
 const TILE_C = 'tiles-v1';
 const FONT_C = 'fonts-v1';

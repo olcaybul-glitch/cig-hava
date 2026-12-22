@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Mountain SOS v1.4.1</title>
+<title>Mountain SOS v1.4.2</title>
 <style>[hidden]{display:none!important}/* required styles */
 
 .leaflet-pane,
@@ -791,6 +791,7 @@ html.fullOn .fbar,html.fullOn .mInfo,html.fullOn .gHint,html.fullOn .fab,html.fu
 .toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#0e2233;color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:9;max-width:92vw}
 html.dk .lmap .leaflet-tile-pane{filter:brightness(.78) contrast(1.08)}html.dk .lmap.sat .leaflet-tile-pane{filter:none}
 .lmap{height:clamp(360px,72vh,640px);border:1px solid var(--line);border-radius:12px;margin-top:8px;background:light-dark(#e8eef2,#0e1f2d);z-index:1}
+#ppRow select,#ppRow input{width:auto;flex:1 1 28%;min-width:0;margin:0}#ppRow b{flex:1 1 100%}
 .fpPan{position:fixed;left:8px;bottom:calc(84px + env(safe-area-inset-bottom));width:min(520px,calc(100vw - 16px));z-index:60;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px #0006}.fpPan[hidden]{display:none}.fpH{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 10px;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none;border-bottom:1px solid var(--line)}.fpH b{flex:1;font-size:14px}.fpH button{width:34px;height:30px;min-height:0;padding:0;border-radius:6px;font-size:16px}#fpB{padding:6px 8px 4px}#fpB .seg{margin:0 0 4px}#fpB .fig.prof{margin-top:2px!important}#fpB .fig.prof{height:150px;touch-action:none}#fpB #profRead{font-size:13px;min-height:1.3em}
 .lmap{position:relative}
 .lmap.full{position:fixed!important;inset:0;height:100vh;height:100dvh;border-radius:0;margin:0;z-index:40;border:0}
@@ -818,7 +819,7 @@ html.dk .lmap .leaflet-tile-pane{filter:brightness(.78) contrast(1.08)}html.dk .
 </head>
 <body>
 <header class="top">
- <div class="hrow"><span class="demo">Mountain SOS v1.4.1 · ücretsiz · çevrimdışı</span><a class="thb" href="yasal.html">Yasal · KVKK</a><button type="button" class="thb" id="thBtn">Tema: otomatik</button></div>
+ <div class="hrow"><span class="demo">Mountain SOS v1.4.2 · ücretsiz · çevrimdışı</span><a class="thb" href="yasal.html">Yasal · KVKK</a><button type="button" class="thb" id="thBtn">Tema: otomatik</button></div>
  <h1>Mountain SOS: konum, SOS, yön, çığ kaydı</h1>
  <p class="warn" style="margin:6px 0"><b>Resmi acil servis değildir.</b> Hayati tehlikede önce 112. Uygulama yalnızca konumunu bulur ve senin onayınla SMS/arama açar.</p><p>Onay verdikten sonra GPS takibi başlar. Konum, pusula, harita ve hesaplar internet olmadan çalışır. SMS için hücresel sinyal gerekir.</p>
 </header>
@@ -929,6 +930,8 @@ html.dk .lmap .leaflet-tile-pane{filter:brightness(.78) contrast(1.08)}html.dk .
  <div class="row" id="profTgtRow" hidden><button type="button" class="sm" id="profTgt">Hedefe hat</button><button type="button" class="gh sm" id="profRte">GPX rota (arazi)</button><button type="button" class="gh sm" id="profMs">Ölçüm hattı</button><span class="note">Arazi yüksekliği (Copernicus DEM, 90 m) internet ister.</span></div>
  <div class="fig prof" id="profFig" style="margin-top:8px"><svg id="prof" role="img" aria-label="Yükseklik profili"></svg></div>
  <div class="note" id="profRead" style="min-height:1.5em;font-weight:600"></div>
+<div class="row" id="ppRow" hidden style="margin-top:6px;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:14px">🕒 Saat planı</b><select id="ppDay" aria-label="Gün"><option value="0">Bugün</option><option value="1">Yarın</option><option value="2">2 gün sonra</option></select><input type="time" id="ppStart" value="07:00" aria-label="Başlangıç saati" style="width:auto"><select id="ppPace" aria-label="Tempo"><option value="0.85">Hızlı ×0,85</option><option value="1">Normal ×1</option><option value="1.25">Yavaş / yük ×1,25</option><option value="1.5">Derin kar / grup ×1,5</option><option value="1.8">Çok derin kar ×1,8</option></select></div>
+ <div class="note" id="ppNote"></div>
  <div class="kv" id="profStats"></div>
  <p class="note" id="profLgN"></p><div class="lg"><span><i style="background:var(--ice)"></i>30° altı</span><span><i style="background:#e0b000"></i>30–35°</span><span><i style="background:#ff7a1a"></i>35–40°</span><span><i style="background:#d6402b"></i>40–45°</span><span><i style="background:#7b2d8e"></i>45°+</span></div>
  <p class="note">GPS yüksekliği ±10–20 m oynayabilir; profil eğimi en az 20 m'lik aralıklarla hesaplanır.</p>
@@ -1060,7 +1063,7 @@ html.dk .lmap .leaflet-tile-pane{filter:brightness(.78) contrast(1.08)}html.dk .
  </div>
 </div>
 
-<footer class="msosF">© 2026 Olcay Bul · Mountain SOS v1.4.1 · <a href="yasal.html">Kullanım şartları · KVKK · Sahiplik</a> · Çığ &amp; Dağ Hava <a href="../">ana uygulama</a></footer>
+<footer class="msosF">© 2026 Olcay Bul · Mountain SOS v1.4.2 · <a href="yasal.html">Kullanım şartları · KVKK · Sahiplik</a> · Çığ &amp; Dağ Hava <a href="../">ana uygulama</a></footer>
 <div class="toast" id="toast" role="status"></div>
 <script>/* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
@@ -1163,7 +1166,7 @@ let pend=null,pendT=null;function onFix(p){const now=Date.now();if(S.src==='gps'
  let speed=c.speed!=null&&!isNaN(c.speed)?c.speed:0,course=c.heading!=null&&!isNaN(c.heading)&&speed>.5?c.heading:null;
  if(cPt){const d=dist(cPt.lat,cPt.lon,c.latitude,c.longitude),dt=(now-cPt.t)/1000;if(d>=Math.max(10,c.accuracy)){if(course==null)course=brg(cPt.lat,cPt.lon,c.latitude,c.longitude);if(!c.speed&&dt>0)speed=d/dt;cPt={lat:c.latitude,lon:c.longitude,t:now}}else if(dt>30){cPt={lat:c.latitude,lon:c.longitude,t:now};if(!c.speed)speed=0}}else cPt={lat:c.latitude,lon:c.longitude,t:now};
  setPos({lat:c.latitude,lon:c.longitude,acc:c.accuracy,alt,src:'gps',speed,course})}
-const MSOS_K='consent.1';function msosGate(){const g=$('msosGate');if(store.get(MSOS_K,null)){startGPS();return}g.hidden=false;$('msosC').onchange=()=>{$('msosGo').disabled=!$('msosC').checked};$('msosGo').onclick=()=>{store.set(MSOS_K,{t:Date.now(),v:'1.4.1'});g.hidden=true;startGPS()}}
+const MSOS_K='consent.1';function msosGate(){const g=$('msosGate');if(store.get(MSOS_K,null)){startGPS();return}g.hidden=false;$('msosC').onchange=()=>{$('msosGo').disabled=!$('msosC').checked};$('msosGo').onclick=()=>{store.set(MSOS_K,{t:Date.now(),v:'1.4.2'});g.hidden=true;startGPS()}}
 function startGPS(){if(!navigator.geolocation){toast('Bu tarayıcı konum desteklemiyor');return}if(wid!=null)navigator.geolocation.clearWatch(wid);
  wid=navigator.geolocation.watchPosition(onFix,e=>{toast(e.code===1?'Konum izni verilmedi: Ayarlar → Gizlilik → Konum Servisleri.':'GPS konum bulamadı ('+(e.message||e.code)+')');if(S.src==='none'){const l=store.get('v2_last',null);if(l){Object.assign(S,l,{src:'last'});renderLoc()}}},{enableHighAccuracy:true,maximumAge:0,timeout:60000})}
 $('gpsBtn').onclick=()=>{startGPS();toast('GPS takibi başlatıldı')};
@@ -1360,7 +1363,7 @@ function renderW(){$('wList').innerHTML=S.wpts.length?S.wpts.map((w,i)=>`<li><sp
 $('wList').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.g){const w=S.wpts[+b.dataset.g];setTgtPt({lat:w.lat,lon:w.lon,alt:w.alt?Math.round(w.alt):null},w.type,1);goSec('nav')}else{S.wpts.splice(+b.dataset.d,1);store.set('v2_wpt',S.wpts);renderW();drawMap()}};
 $('gpx').onclick=()=>{const x=s=>esc(s),wp=[...S.wpts.map(w=>[w.lat,w.lon,w.alt,w.type+(w.note?' - '+w.note:'')]),...AV.filter(([k])=>S.avl.p[k]).map(([k,l])=>[S.avl.p[k].lat,S.avl.p[k].lon,S.avl.p[k].alt,'CIG '+l])].map(([a,b,e,n])=>`<wpt lat="${a.toFixed(6)}" lon="${b.toFixed(6)}">${e!=null?`<ele>${Math.round(e)}</ele>`:''}<name>${x(n)}</name></wpt>`).join('');
  if(!wp&&S.track.length<2){toast('Kaydedilecek iz ya da nokta yok');return}const tr=trkSegs(S.track).map(sg=>'<trkseg>'+sg.map(p=>`<trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}">${p[2]!=null?`<ele>${Math.round(p[2])}</ele>`:''}${p[3]?`<time>${new Date(p[3]).toISOString()}</time>`:''}</trkpt>`).join('')+'</trkseg>').join('');
- const g=`<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Mountain SOS v1.4.1" xmlns="http://www.topografix.com/GPX/1/1">${wp}${tr?`<trk><name>Mountain SOS izi</name>${tr}</trk>`:''}</gpx>`;
+ const g=`<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Mountain SOS v1.4.2" xmlns="http://www.topografix.com/GPX/1/1">${wp}${tr?`<trk><name>Mountain SOS izi</name>${tr}</trk>`:''}</gpx>`;
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([g],{type:'application/gpx+xml'}));a.download='mountain-sos.gpx';document.body.appendChild(a);a.click();a.remove();toast('GPX indirildi')};
 /* ---------- metronom, pil, kontrol ---------- */
 let ac=null,mt=null;$('metro').onclick=()=>{if(mt){clearInterval(mt);mt=null;$('metro').textContent='Metronom 110/dk';return}
@@ -2077,13 +2080,39 @@ let profPts=[],profMk=null;
 function profTerr(P){if(!RR||!RR.s||RR.s.length<2||!P.length||P[0].lat==null)return null;const S2=RR.s,lim=Math.max(60,RR.step*1.2),ky=111320,kx=111320*Math.cos(P[0].lat*rad);let hit=0;
  const out=P.map(p=>{let b=null,bd=lim*lim;for(const q of S2){const dx=(q.lon-p.lon)*kx,dy=(q.lat-p.lat)*ky,d2=dx*dx+dy*dy;if(d2<bd){bd=d2;b=q}}if(!b)return null;hit++;return{s:b.slope,e:b.slope+(b.np?0:demPad),asp:b.asp,cls:b.cls}});
  return hit>=P.length*.5?out:null}
+
+/* ---------- profil saat planı: DIN 33466 süresi (yatay 4 km/sa, çıkış 300 m/sa, iniş 500 m/sa; büyük + küçük/2) × tempo,
+   her noktada varış saati ve o saatte güneş / arazi gölgesi / karanlık (Mapterhorn ile gölge ışını; ana uygulamayla aynı yöntem) ---------- */
+const PP={tok:0,R:null};window.__PPd=()=>({PP,P:profPts});
+function ppOpt(){const o=store.get('v2_pp',{})||{};return{day:+(o.day||0),start:o.start||'07:00',pace:+(o.pace||1)}}
+function ppUI(){const o=ppOpt();$('ppDay').value=String(o.day);$('ppStart').value=o.start;$('ppPace').value=String(o.pace)}
+['ppDay','ppStart','ppPace'].forEach(id=>{const e=document.getElementById(id);if(e)e.addEventListener('change',()=>{store.set('v2_pp',{day:+$('ppDay').value,start:$('ppStart').value||'07:00',pace:+$('ppPace').value});renderProf()})});
+async function ppLit(lat,lon,when,T){const sp=SUN.pos(when,lat,lon);if(sp.alt<=0)return'n';const zm=MT_LO,p0=mtPx(lat,lon,zm);
+ const tile=(x,y)=>{const k=x+','+y;if(!T.has(k))T.set(k,mtTileAt(zm,x,y));return T.get(k)};
+ const H=async(gx,gy)=>{const x=Math.floor(gx),y=Math.floor(gy),t=await tile(Math.floor(x/MW),Math.floor(y/MW));if(!t)return null;return t.h[(((y%MW)+MW)%MW)*t.W+(((x%MW)+MW)%MW)]};
+ const e=await H(p0[0],p0[1]);if(e==null)return'?';const px=40075016.7*Math.cos(lat*rad)/(MW*Math.pow(2,zm)),sx=Math.sin(sp.az*rad),sy=-Math.cos(sp.az*rad),tA=Math.tan(sp.alt*rad);let k=2;
+ while(k<450){const h=await H(p0[0]+sx*k,p0[1]+sy*k);if(h==null)break;if(h>e+2+tA*k*px)return'g';k*=1.07}return's'}
+function ppPlan(P){const o=ppOpt(),[hh,mm]=o.start.split(':').map(Number),t0=new Date();t0.setHours(hh||0,mm||0,0,0);t0.setDate(t0.getDate()+o.day);
+ const T=[0];for(let i=1;i<P.length;i++){const dh=(P[i].d-P[i-1].d)/1000,dz=P[i].z-P[i-1].z,th=dh/4,tv=dz>0?dz/300:-dz/500;T.push(T[i-1]+(Math.max(th,tv)+Math.min(th,tv)/2)*o.pace)}
+ return{t0,T,at:i=>new Date(t0.getTime()+T[i]*36e5)}}
+function ppTxt(i){const R=PP.R;if(!R||!R.plan)return'';const t=R.plan.at(i),L=R.lit?R.lit.reduce((a,o)=>!a||Math.abs(o.i-i)<Math.abs(a.i-i)?o:a,null):null;return` · ${hm(t)}${L?' · '+({s:'☀ güneş',g:'⛰ gölge',n:'🌙 karanlık'}[L.v]||''):''}`}
+async function ppRun(P,X,H,Bm,s){const tok=++PP.tok,row=$('ppRow');row.hidden=P.length<2||P.some(p=>p.lat==null);if(row.hidden){PP.R=null;$('ppNote').textContent='';return}ppUI();
+ const plan=ppPlan(P),R=PP.R={plan,lit:null},end=plan.at(P.length-1),last=P[P.length-1],st=SUN.times(plan.t0,last.lat,last.lon),dur=plan.T[P.length-1];
+ const late=st.set&&end>new Date(st.set.getTime()-30*6e4),early=st.rise&&plan.t0<st.rise;
+ $('ppNote').innerHTML=`<b>${hm(plan.t0)} → ${hm(end)}</b> (${Math.floor(dur)} sa ${Math.round((dur%1)*60)} dk, DIN 33466 × tempo, mola hariç) · gün doğumu ${hm(st.rise)} · batımı ${hm(st.set)}`+(late?` · <b style="color:var(--bad)">gün ışığı yetmiyor: en geç ${hm(new Date(st.set.getTime()-30*6e4-dur*36e5))}'da başla</b>`:'')+(early?' · gün doğumundan önce: alın lambası':'')+`<br><span>Alttaki şerit: o saatte ☀ güneş · ⛰ arazi gölgesi · 🌙 karanlık</span>`;
+ const n=Math.min(90,P.length),idx=[...new Set(Array.from({length:n},(_,k)=>Math.round(k*(P.length-1)/(n-1))))],tc=new Map(),L=[];
+ await Promise.all(idx.map(async i=>{let v='?';try{v=await ppLit(P[i].lat,P[i].lon,plan.at(i),tc)}catch(_){}L.push({i,v})}));if(tok!==PP.tok)return;L.sort((a,b)=>a.i-b.i);R.lit=L;
+ const C={s:'#f2c037',g:'#7d8fa8',n:'#33415c','?':'#9aa5b1'},y=H-Bm+(document.querySelector('#prof rect[data-risk]')?9:2);let g='';
+ L.forEach((o,k)=>{const a=k?(P[L[k-1].i].d+P[o.i].d)/2:0,b=k<L.length-1?(P[o.i].d+P[L[k+1].i].d)/2:P[P.length-1].d;g+=`<rect data-lit="1" x="${X(a).toFixed(1)}" y="${y}" width="${Math.max(.6,X(b)-X(a)).toFixed(1)}" height="5" fill="${C[o.v]}"/>`});
+ s.querySelectorAll('rect[data-lit]').forEach(e=>e.remove());s.insertAdjacentHTML('beforeend',g)}
+
 function renderProf(){const s=$('prof'),W=s.clientWidth,H=s.clientHeight;if(!W)return;let P=[];
  if(profSrc==='trk'){let d=0;trkSegs(S.track).forEach(sg=>sg.forEach((p,i)=>{if(i)d+=dist(sg[i-1][0],sg[i-1][1],p[0],p[1]);if(p[2]!=null)P.push({d,z:p[2],lat:p[0],lon:p[1]})}))}
  else if(profSrc==='rte'){if(S.route){let d=0;S.route.pts.forEach((p,i)=>{if(i)d+=dist(S.route.pts[i-1][0],S.route.pts[i-1][1],p[0],p[1]);if(p[2]!=null)P.push({d,z:p[2],lat:p[0],lon:p[1]})})}}else P=profLine||[];
  if(P.length>700){const k=Math.ceil(P.length/700);P=P.filter((_,i)=>i%k===0||i===P.length-1)}
  profPts=P;$('profRead').textContent='';
- if(P.length<2){s.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".65" font-size="14">${profSrc==='trk'?'İz kaydı başlatınca GPS yükseklik profili burada çizilir':profSrc==='rte'?(S.route?'GPX dosyasında yükseklik yok: "Arazi (hat)" → "GPX rota (arazi)" kullan':'Önce Harita bölümünden GPX rota yükle'):'Bir hat seç: hedefe hat, GPX rota ya da ölçüm hattı'}</text>`;$('profStats').innerHTML='';return}
- const Lm=46,Rm=12,Tm=12,Bm=28,D=P[P.length-1].d||1,zs=P.map(p=>p.z),z0=Math.min(...zs),z1=Math.max(...zs),zr=Math.max(20,z1-z0),zb=z0-zr*.1,zt=z1+zr*.1;
+ if(P.length<2){s.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".65" font-size="14">${profSrc==='trk'?'İz kaydı başlatınca GPS yükseklik profili burada çizilir':profSrc==='rte'?(S.route?'GPX dosyasında yükseklik yok: "Arazi (hat)" → "GPX rota (arazi)" kullan':'Önce Harita bölümünden GPX rota yükle'):'Bir hat seç: hedefe hat, GPX rota ya da ölçüm hattı'}</text>`;$('profStats').innerHTML='';$('ppRow').hidden=true;$('ppNote').textContent='';PP.R=null;return}
+ const Lm=46,Rm=12,Tm=12,Bm=36,D=P[P.length-1].d||1,zs=P.map(p=>p.z),z0=Math.min(...zs),z1=Math.max(...zs),zr=Math.max(20,z1-z0),zb=z0-zr*.1,zt=z1+zr*.1;
  const X=d=>Lm+(W-Lm-Rm)*d/D,Y=z=>Tm+(H-Tm-Bm)*(1-(z-zb)/(zt-zb));let g='';
  const ys=niceStep(zt-zb,4);for(let z=Math.ceil(zb/ys)*ys;z<=zt;z+=ys)g+=`<line x1="${Lm}" x2="${W-Rm}" y1="${Y(z)}" y2="${Y(z)}" stroke="currentColor" stroke-opacity=".12"/><text x="${Lm-6}" y="${Y(z)+4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".7">${Math.round(z)}</text>`;
  const xs=niceStep(D,4);for(let d=0;d<=D+1;d+=xs)g+=`<line x1="${X(d)}" x2="${X(d)}" y1="${Tm}" y2="${H-Bm}" stroke="currentColor" stroke-opacity=".08"/><text x="${X(d)}" y="${H-10}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">${d>=1000||xs>=1000?(d/1000).toLocaleString('tr-TR',{maximumFractionDigits:1})+' km':Math.round(d)+' m'}</text>`;
@@ -2091,13 +2120,14 @@ function renderProf(){const s=$('prof'),W=s.clientWidth,H=s.clientHeight;if(!W)r
  const tz=profTerr(P),tOn=!!tz;
  g+=`<path d="M${X(0)} ${H-Bm} ${P.map(p=>`L${X(p.d).toFixed(1)} ${Y(p.z).toFixed(1)}`).join(' ')} L${X(D)} ${H-Bm}Z" fill="var(--ice)" fill-opacity=".14"/>`;
  for(let i=0;i<P.length-1;i++)g+=`<line x1="${X(P[i].d).toFixed(1)}" y1="${Y(P[i].z).toFixed(1)}" x2="${X(P[i+1].d).toFixed(1)}" y2="${Y(P[i+1].z).toFixed(1)}" stroke="${(tOn?(tz[i]&&sCol(tz[i].e)):sCol(sl[i]))||'var(--ice)'}" stroke-width="${tOn?4:3}" stroke-linecap="round"/>`;
- if(tOn){const C={red:'#d6402b',orange:'#ff7a1a',green:'#2e9e5b'};for(let i=0;i<P.length-1;i++){const t=tz[i];if(t&&C[t.cls])g+=`<rect x="${X(P[i].d).toFixed(1)}" y="${H-Bm+2}" width="${Math.max(.6,X(P[i+1].d)-X(P[i].d)).toFixed(1)}" height="5" fill="${C[t.cls]}"/>`}}
+ if(tOn){const C={red:'#d6402b',orange:'#ff7a1a',green:'#2e9e5b'};for(let i=0;i<P.length-1;i++){const t=tz[i];if(t&&C[t.cls])g+=`<rect data-risk="1" x="${X(P[i].d).toFixed(1)}" y="${H-Bm+2}" width="${Math.max(.6,X(P[i+1].d)-X(P[i].d)).toFixed(1)}" height="5" fill="${C[t.cls]}"/>`}}
  g+=`<text x="${Lm}" y="${Tm-1}" font-size="11" fill="currentColor" opacity=".7">m</text><g id="pcur" style="display:none"><line id="pcl" y1="${Tm}" y2="${H-Bm}" stroke="currentColor" stroke-opacity=".5"/><circle id="pcc" r="5" fill="var(--acc)" stroke="#fff" stroke-width="2"/></g>`;
  s.innerHTML=g;$('profLgN').innerHTML=tOn?`<b>Çizgi rengi: yamaç (arazi) eğimi</b> — çığ riski hesabından (${esc(RR.lab)}). Alttaki şerit: GRM risk (yeşil / turuncu / kırmızı).`:`<b>Çizgi rengi: hat boyunca eğim</b> (yürüdüğün yolun eğimi; yamacın eğimi değildir, çığ için çoğu zaman düşük çıkar). Yamaç eğimiyle renklendirmek için <b>Çığ riski → Rotanın riskini hesapla</b>.`;let up=0,dw=0,la=P[0].z;P.forEach(p=>{const dz=p.z-la;if(Math.abs(dz)>=3){dz>0?up+=dz:dw-=dz;la=p.z}});const mx=Math.max(...sl.map(Math.abs)),tmx=tOn?Math.max(...tz.filter(Boolean).map(t=>t.s)):null,st30=sl.reduce((a,v,i)=>a+(Math.abs(v)>=30?P[i+1].d-P[i].d:0),0);
  $('profStats').innerHTML=[['Mesafe',fmtD(D)],['En düşük / en yüksek',`${Math.round(z0)} / ${Math.round(z1)} m`],['Tırmanış / iniş',`+${Math.round(up)} / −${Math.round(dw)} m`],['Hat boyunca en dik',`~${Math.round(mx)}°`],['Hat boyunca 30°+',st30>0?fmtD(st30):'yok'],...(tOn?[['Yamaç eğimi (arazi) en dik',`~${Math.round(tmx)}°`]]:[]),['Kaynak',profSrc==='trk'?'GPS yüksekliği':profSrc==='rte'?'GPX dosyası':'Arazi modeli (90 m) · '+esc(profLineName)]].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
+ ppRun(P,X,H,Bm,s).catch(()=>{});
  s.onpointermove=s.onpointerdown=e=>{const r=s.getBoundingClientRect(),d=(e.clientX-r.left-Lm)/(W-Lm-Rm)*D;let i=0,bd=Infinity;P.forEach((p,k)=>{const v=Math.abs(p.d-d);if(v<bd){bd=v;i=k}});const p=P[i];
   $('pcur').style.display='';$('pcl').setAttribute('x1',X(p.d));$('pcl').setAttribute('x2',X(p.d));$('pcc').setAttribute('cx',X(p.d));$('pcc').setAttribute('cy',Y(p.z));
-  const tp=tOn&&tz[Math.min(i,tz.length-1)];$('profRead').textContent=`${fmtD(p.d)} · ${Math.round(p.z)} m · hat eğimi ~${Math.round(Math.abs(sl[Math.min(i,sl.length-1)]))}°${tp?` · yamaç ~${Math.round(tp.s)}° ${asp8(tp.asp)} · ${{red:'yüksek risk',orange:'dikkat',green:'görece uygun'}[tp.cls]||''}`:''}`;
+  const tp=tOn&&tz[Math.min(i,tz.length-1)];$('profRead').textContent=`${fmtD(p.d)} · ${Math.round(p.z)} m${ppTxt(i)} · hat eğimi ~${Math.round(Math.abs(sl[Math.min(i,sl.length-1)]))}°${tp?` · yamaç ~${Math.round(tp.s)}° ${asp8(tp.asp)} · ${{red:'yüksek risk',orange:'dikkat',green:'görece uygun'}[tp.cls]||''}`:''}`;
   if(LM&&p.lat!=null)profCur(p)}}
 function profCur(p){if(!p){if(LP){LP.remove();LP=null}return}if(!LP)LP=L.circleMarker([p.lat,p.lon],{radius:7,color:'#6a1b9a',weight:3,fillColor:'#fff',fillOpacity:1}).bindTooltip('Profil imleci',{direction:'top',className:'lbl'}).addTo(LM);else LP.setLatLng([p.lat,p.lon]);clearTimeout(profCur.t);profCur.t=setTimeout(()=>profCur(null),12000)}
 new ResizeObserver(()=>renderProf()).observe($('prof'));

@@ -1,5 +1,5 @@
 /* Mountain SOS service worker'ı (yalnızca /mountain-sos/) */
-const C = 'msos-shell-1.4.1';
+const C = 'msos-shell-1.4.2';
 const LB = 'msos-lib'; // 3D kütüphanesi (MapLibre): ilk açılışta saklanır, çevrimdışı da çalışır
 const T = 'msos-karolar'; // harita karoları: görüntülenen alanlar çevrimdışı açılır
 const trim = c => c.keys().then(k => { if (k.length > 12000) return Promise.all(k.slice(0, k.length - 11000).map(x => c.delete(x))); });
