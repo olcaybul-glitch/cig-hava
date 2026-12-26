@@ -1,0 +1,25 @@
+# Canlı depoda .github/workflows/kar-istasyon.yml olarak durur. Uygulama kodunun dalına (main) dokunmaz:
+# tek dosyayı "kar-veri" dalına tek kayıt olarak yazar, depo büyümez.
+name: kar istasyonlari
+on:
+  schedule: [{cron: '23 * * * *'}]
+  workflow_dispatch:
+permissions: {contents: write}
+concurrency: {group: kar-istasyon, cancel-in-progress: false}
+jobs:
+  topla:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env: {DAL: kar-veri}
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get install -y -q poppler-utils >/dev/null
+      - run: |
+          mkdir out
+          git fetch -q --depth 1 origin "$DAL" 2>/dev/null && git show FETCH_HEAD:kar.json > eski.json || true
+          python3 kar-istasyon/topla.py out/kar.json eski.json
+      - run: |
+          cd out && git init -q -b "$DAL" && git add kar.json
+          git -c user.name=kar-istasyon -c user.email=actions@github.com commit -qm "kar istasyonlari"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$T" | base64 -w0)" push -qf "https://github.com/$GITHUB_REPOSITORY.git" "$DAL"
+        env: {T: '${{ github.token }}'}
