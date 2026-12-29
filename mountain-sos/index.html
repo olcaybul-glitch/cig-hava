@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Mountain SOS v1.5.0</title>
+<title>Mountain SOS v1.5.1</title>
 <style>[hidden]{display:none!important}/* required styles */
 
 .leaflet-pane,
@@ -823,7 +823,7 @@ body.apOn .fbar,body.apOn .mInfo,body.apOn #shBar,body.apOn .mLeg{display:none!i
 </head>
 <body>
 <header class="top">
- <div class="hrow"><span class="demo">Mountain SOS v1.5.0 · ücretsiz · çevrimdışı</span><a class="thb" href="yasal.html">Yasal · KVKK</a><button type="button" class="thb" id="thBtn">Tema: otomatik</button></div>
+ <div class="hrow"><span class="demo">Mountain SOS v1.5.1 · ücretsiz · çevrimdışı</span><a class="thb" href="yasal.html">Yasal · KVKK</a><button type="button" class="thb" id="thBtn">Tema: otomatik</button></div>
  <h1>Mountain SOS: konum, SOS, yön, çığ kaydı</h1>
  <p class="warn" style="margin:6px 0"><b>Resmi acil servis değildir.</b> Hayati tehlikede önce 112. Uygulama yalnızca konumunu bulur ve senin onayınla SMS/arama açar.</p><p>Onay verdikten sonra GPS takibi başlar. Konum, pusula, harita ve hesaplar internet olmadan çalışır. SMS için hücresel sinyal gerekir.</p>
 </header>
@@ -1070,7 +1070,7 @@ body.apOn .fbar,body.apOn .mInfo,body.apOn #shBar,body.apOn .mLeg{display:none!i
  </div>
 </div>
 
-<footer class="msosF">© 2026 Olcay Bul · Mountain SOS v1.5.0 · <a href="yasal.html">Kullanım şartları · KVKK · Sahiplik</a> · Çığ &amp; Dağ Hava <a href="../">ana uygulama</a></footer>
+<footer class="msosF">© 2026 Olcay Bul · Mountain SOS v1.5.1 · <a href="yasal.html">Kullanım şartları · KVKK · Sahiplik</a> · Çığ &amp; Dağ Hava <a href="../">ana uygulama</a></footer>
 <div class="toast" id="toast" role="status"></div>
 <script>/* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
@@ -1113,12 +1113,14 @@ function trkSegs(T){const n=T.length,ok=new Array(n).fill(false),fast=new Array(
   if(dt!=null&&dt>Math.max(300,2.2*Math.max(p[5]||0,q[5]||0)))continue;
   if(d<=250){ok[i]=true;continue}if(!(dt>0)||dt>Math.max(75,2.2*Math.max(p[5]||0,q[5]||0)))continue;
   if(p[4]!=null||q[4]!=null)ok[i]=d<=250+1.5*dt*Math.max(p[4]||0,q[4]||0,1.5);
-  else fast[i]=d/dt<=350}
- /* hız bilgisi yoksa (eski kayıtlar): art arda en az 3 hızlı adım gerçek harekettir; tek gidiş-dönüş sıçramadır */
- for(let i=1;i<n;){if(!fast[i]){i++;continue}let j=i;while(j<n&&fast[j])j++;if(j-i>=3)for(let k=i;k<j;k++)ok[k]=true;i=j}
+  else fast[i]=true}
+ /* hız bilgisi yoksa (eski kayıtlar; saat, alınma anıydı): önceki ve sonraki 5 adımın ikinci en yüksek hızı (tek sıçrama sayılmaz) bu mesafeyi 15 sn gecikme payıyla açıklıyorsa hareket, açıklamıyorsa sıçrama */
+ const lv=i=>{const q=T[i-1],p=T[i];if(!q||!p||p[6]||!(p[3]>q[3])||p[3]-q[3]>75000)return null;return dist(q[0],q[1],p[0],p[1])/(p[3]-q[3])*1000};
+ const tip=(i,s)=>{const a=[];for(let k=1;k<=5;k++){const v=lv(i+s*k);if(v==null)break;a.push(v)}return a.length>1?a.sort((x,y)=>x-y)[a.length-2]:null};
+ for(let i=1;i<n;i++)if(fast[i]){const a=tip(i,-1),b=tip(i,1),V=a==null?b:b==null?a:Math.min(a,b),q=T[i-1],p=T[i];if(V!=null&&V<=350)ok[i]=dist(q[0],q[1],p[0],p[1])<=250+1.5*((p[3]-q[3])/1000+15)*V}
  const out=[];let cur=[];T.forEach((p,i)=>{if(i&&!ok[i]){out.push(cur);cur=[]}cur.push(p)});if(cur.length)out.push(cur);return out}
 const trkLen=T=>trkSegs(T).reduce((a,sg)=>a+polyLen(sg),0);
-const trkPt=(t,brk)=>{const p=[S.lat,S.lon,S.alt,t,S.src==='gps'&&S.gs!=null?Math.round(S.gs*10)/10:null,IV[S.pwr]/1000];if(brk)p.push(1);return p};
+const trkPt=t=>{const brk=S.brk;S.brk=false;const p=[S.lat,S.lon,S.alt,t,S.src==='gps'&&S.gs!=null?Math.round(S.gs*10)/10:null,IV[S.pwr]/1000];if(brk)p.push(1);return p};
 const angd=(a,b)=>Math.abs(((a-b+540)%360)-180);
 const dms=(v,p,n)=>{const a=Math.abs(v),d=Math.floor(a),mf=(a-d)*60,m=Math.floor(mf),s=((mf-m)*60).toFixed(1);return`${d}°${m}'${s}"${v>=0?p:n}`};
 function utm(lat,lon,zf){const z=zf||Math.floor((lon+180)/6)+1,a=6378137,f=1/298.257223563,e2=f*(2-f),ep=e2/(1-e2),k0=.9996,l0=((z-1)*6-180+3)*rad,ph=lat*rad,N=a/Math.sqrt(1-e2*Math.sin(ph)**2),T=Math.tan(ph)**2,C=ep*Math.cos(ph)**2,A=Math.cos(ph)*(lon*rad-l0);
@@ -1174,20 +1176,21 @@ function renderLoc(){const u=utm(S.lat,S.lon),mg=mgrs(S.lat,S.lon,+$('mgP').valu
  $('alt').textContent=S.alt!=null?Math.round(S.alt)+' m':'–';$('spd').textContent=`${(S.speed*3.6).toFixed(1)} km/sa${S.course!=null&&S.speed>.5?' · '+Math.round(S.course)+'° '+dn(S.course):''}`;
  $('srcLine').textContent={gps:'Kaynak: cihaz GPS (canlı)',last:'Kaynak: son bilinen konum — GPS bekleniyor',sim:'Kaynak: SİMÜLASYON — gerçek konum değil',none:'GPS bekleniyor… Açık gökyüzünde bekle.'}[S.src];
  $('srcLine').style.color=S.src==='gps'?'var(--ok)':S.src==='sim'?'var(--sos)':'';ageTick();renderCtry();renderMsg();renderNav();renderTrk();renderAvl()}
-function ageTick(){const s=Math.round((Date.now()-S.t)/1000);$('age').textContent=S.src==='none'?'–':s<60?s+' sn':Math.round(s/60)+' dk'}
+function ageTick(){const s=Math.round((Date.now()-S.t)/1000);$('age').textContent=S.src==='none'?'–':!S.t?'bilinmiyor':s<60?s+' sn':s<7200?Math.round(s/60)+' dk':s<172800?Math.round(s/3600)+' sa':Math.round(s/86400)+' gün'}
 $('mgP').onchange=renderLoc;
-function setPos(p){const prev={lat:S.lat,lon:S.lon};Object.assign(S,p,{t:Date.now()});setTimeout(()=>{try{briefNear()}catch(_){}},0);try{if(ROT==='h')setTimeout(rotApply,0)}catch(_){}
- if(S.rec&&S.acc<=30){const l=S.track[S.track.length-1];if(!l||dist(l[0],l[1],S.lat,S.lon)>=Math.max(8,1.5*S.acc)){S.track.push(trkPt(S.t));store.set('v2_trk',S.track)}}
- if(S.src!=='sim')store.set('v2_last',{lat:S.lat,lon:S.lon,alt:S.alt,acc:S.acc});renderLoc()}
+function setPos(p){const prev={lat:S.lat,lon:S.lon};Object.assign(S,p,{t:p.t||Date.now()});setTimeout(()=>{try{briefNear()}catch(_){}},0);try{if(ROT==='h')setTimeout(rotApply,0)}catch(_){}
+ if(S.rec&&S.acc<=30){const l=S.track[S.track.length-1],bk=l&&l[3]?l[3]-S.t:-1;if(!(bk>=0&&bk<12e4)&&(!l||dist(l[0],l[1],S.lat,S.lon)>=Math.max(8,1.5*S.acc))){S.track.push(trkPt(S.t));store.set('v2_trk',S.track)}}
+ if(S.src!=='sim')store.set('v2_last',{lat:S.lat,lon:S.lon,alt:S.alt,acc:S.acc,t:S.t});renderLoc()}
 let wid=null,lastFix=0,cPt=null;const IV={normal:4e3,save:6e4,sos:3e5};
-let pend=null,pendT=null;function onFix(p){const now=Date.now();if(S.src==='gps'&&now-lastFix<IV[S.pwr]){pend=p;clearTimeout(pendT);pendT=setTimeout(()=>{if(pend){const q=pend;pend=null;lastFix=0;onFix(q)}},IV[S.pwr]-(now-lastFix));return}pend=null;lastFix=now;const c=p.coords;
+const fixT=(p,now)=>{const t=+p.timestamp;return t>now-864e5&&t<=now+6e4?Math.min(t,now):now};
+let pend=null,pendT=null;function onFix(p){const now=Date.now();if(S.src==='gps'&&now-lastFix<IV[S.pwr]){pend=p;clearTimeout(pendT);pendT=setTimeout(()=>{if(pend){const q=pend;pend=null;lastFix=0;onFix(q)}},IV[S.pwr]-(now-lastFix));return}pend=null;lastFix=now;const c=p.coords,ft=fixT(p,now);
  if(c.altitude!=null){alts.push(c.altitude);if(alts.length>3)alts.shift()}const alt=alts.length?alts.reduce((a,b)=>a+b,0)/alts.length:null;
  let speed=c.speed!=null&&!isNaN(c.speed)?c.speed:0,course=c.heading!=null&&!isNaN(c.heading)&&speed>.5?c.heading:null;
- if(cPt){const d=dist(cPt.lat,cPt.lon,c.latitude,c.longitude),dt=(now-cPt.t)/1000;if(d>=Math.max(10,c.accuracy)){if(course==null)course=brg(cPt.lat,cPt.lon,c.latitude,c.longitude);if(!c.speed&&dt>0)speed=d/dt;cPt={lat:c.latitude,lon:c.longitude,t:now}}else if(dt>30){cPt={lat:c.latitude,lon:c.longitude,t:now};if(!c.speed)speed=0}}else cPt={lat:c.latitude,lon:c.longitude,t:now};
- setPos({lat:c.latitude,lon:c.longitude,acc:c.accuracy,alt,src:'gps',speed,course,gs:c.speed!=null&&!isNaN(c.speed)&&c.speed>=0?c.speed:null})}
+ if(cPt){const d=dist(cPt.lat,cPt.lon,c.latitude,c.longitude),dt=(ft-cPt.t)/1000;if(d>=Math.max(10,c.accuracy)){if(course==null)course=brg(cPt.lat,cPt.lon,c.latitude,c.longitude);if(!c.speed&&dt>0)speed=d/dt;cPt={lat:c.latitude,lon:c.longitude,t:ft}}else if(dt>30){cPt={lat:c.latitude,lon:c.longitude,t:ft};if(!c.speed)speed=0}}else cPt={lat:c.latitude,lon:c.longitude,t:ft};
+ setPos({t:ft,lat:c.latitude,lon:c.longitude,acc:c.accuracy,alt,src:'gps',speed,course,gs:c.speed!=null&&!isNaN(c.speed)&&c.speed>=0?c.speed:null})}
 const MSOS_K='consent.1';function msosGate(){const g=$('msosGate');if(store.get(MSOS_K,null)){startGPS();return}g.hidden=false;$('msosC').onchange=()=>{$('msosGo').disabled=!$('msosC').checked};$('msosGo').onclick=()=>{store.set(MSOS_K,{t:Date.now(),v:'1.4.4'});g.hidden=true;startGPS()}}
 function startGPS(){if(!navigator.geolocation){toast('Bu tarayıcı konum desteklemiyor');return}if(wid!=null)navigator.geolocation.clearWatch(wid);
- wid=navigator.geolocation.watchPosition(onFix,e=>{toast(e.code===1?'Konum izni verilmedi: Ayarlar → Gizlilik → Konum Servisleri.':'GPS konum bulamadı ('+(e.message||e.code)+')');if(S.src==='none'){const l=store.get('v2_last',null);if(l){Object.assign(S,l,{src:'last'});renderLoc()}}},{enableHighAccuracy:true,maximumAge:0,timeout:60000})}
+ wid=navigator.geolocation.watchPosition(onFix,e=>{toast(e.code===1?'Konum izni verilmedi: Ayarlar → Gizlilik → Konum Servisleri.':'GPS konum bulamadı ('+(e.message||e.code)+')');if(S.src==='none'){const l=store.get('v2_last',null);if(l){Object.assign(S,l,{src:'last',t:l.t||0});renderLoc()}}},{enableHighAccuracy:true,maximumAge:0,timeout:60000})}
 $('gpsBtn').onclick=()=>{startGPS();toast('GPS takibi başlatıldı')};
 $('simBtn').onclick=()=>{if(wid!=null){navigator.geolocation.clearWatch(wid);wid=null}setPos({lat:37.4742,lon:43.9918,acc:8,alt:2850,src:'sim',speed:0,course:null});toast('Simülasyon. GPS için "GPS\'i yeniden başlat".')};
 const copy=async(t,ok)=>{try{await navigator.clipboard.writeText(t);toast(ok)}catch(_){toast('Kopyalanamadı; metni seçip kopyala')}};
@@ -1226,7 +1229,7 @@ for(const k in segs){$(k).innerHTML=segs[k].map(v=>`<button type="button" data-v
 function msgText(){const d=new Date(S.t),p=n=>String(n).padStart(2,'0'),m=mgrs(S.lat,S.lon,4);return ascii(`${$('testM').checked?'TEST - ACIL DEGIL\n':''}SOS DAG KAZASI
 ${S.lat.toFixed(5)},${S.lon.toFixed(5)} (+-${Math.round(Math.min(S.acc,999))}m)${S.alt!=null?' '+Math.round(S.alt)+'m':''}
 ${m.full}
-${p(d.getDate())}.${p(d.getMonth()+1)} ${p(d.getHours())}:${p(d.getMinutes())}
+${S.t?`${p(d.getDate())}.${p(d.getMonth()+1)} ${p(d.getHours())}:${p(d.getMinutes())}`:'konum saati bilinmiyor'}
 ${$('grp').value} kisi, ${$('inj').value} yarali, bilinc: ${sel.con}
 Durum: ${sel.evt}, ${sel.shl}
 ${$('who').value}`)}
@@ -1373,7 +1376,7 @@ function renderTrk(){const T=S.track,SG=trkSegs(T);let d=0,up=0,dn2=0,dur=0;SG.f
  for(const p of sg){if(p[2]==null)continue;if(la==null){la=p[2];continue}const dz=p[2]-la;if(Math.abs(dz)>=3){if(dz>0)up+=dz;else dn2-=dz;la=p[2]}}if(sg.length>1&&sg[0][3])dur+=(sg[sg.length-1][3]-sg[0][3])/1000});
  const f=s=>s<3600?Math.round(s/60)+' dk':(s/3600).toFixed(1)+' sa';
  $('trkStats').innerHTML=[['Nokta',T.length],['Mesafe',fmtD(d)],['Tırmanış / iniş',`+${Math.round(up)} / −${Math.round(dn2)} m`],['Süre',dur?f(dur):'–'],['Ort. hız',dur>0?(d/dur*3.6).toFixed(1)+' km/sa':'–'],['Kayıt',S.rec?'açık':'kapalı'],['Parça',SG.length>1?SG.length+' (ara verilen yerler birleştirilmez)':'1']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');if(typeof renderProf==='function'&&profSrc==='trk')renderProf()}
-$('trk').onclick=()=>{setTimeout(updRec,0);S.rec=!S.rec;if(S.rec&&S.src!=='none'){S.track.push(trkPt(Date.now(),S.track.length>0));store.set('v2_trk',S.track)}$('trk').textContent=S.rec?'İz kaydını durdur':'İz kaydını başlat';wake(S.rec||S.pwr==='normal');renderTrk();drawMap();toast(S.rec?'İz kaydediliyor; ekranı kilitleme':'İz durdu')};
+$('trk').onclick=()=>{setTimeout(updRec,0);S.rec=!S.rec;S.brk=S.rec&&S.track.length>0;if(S.rec&&(S.src==='gps'||S.src==='sim')){S.track.push(trkPt(S.t));store.set('v2_trk',S.track)}$('trk').textContent=S.rec?'İz kaydını durdur':'İz kaydını başlat';wake(S.rec||S.pwr==='normal');renderTrk();drawMap();toast(S.rec?'İz kaydediliyor; ekranı kilitleme':'İz durdu')};
 $('back').onclick=()=>{$('pStart').onclick();goSec('nav')};
 $('clrTrk').onclick=()=>{S.track=[];store.set('v2_trk',[]);renderTrk();drawMap();toast('İz silindi')};
 function addW(p,type,note){S.wpts.push({lat:p.lat,lon:p.lon,alt:p.alt??null,type,note:note||'',t:Date.now()});store.set('v2_wpt',S.wpts);renderW();drawMap();toast(type+' kaydedildi')}
@@ -1382,7 +1385,7 @@ function renderW(){$('wList').innerHTML=S.wpts.length?S.wpts.map((w,i)=>`<li><sp
 $('wList').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.g){const w=S.wpts[+b.dataset.g];setTgtPt({lat:w.lat,lon:w.lon,alt:w.alt?Math.round(w.alt):null},w.type,1);goSec('nav')}else{S.wpts.splice(+b.dataset.d,1);store.set('v2_wpt',S.wpts);renderW();drawMap()}};
 $('gpx').onclick=()=>{const x=s=>esc(s),wp=[...S.wpts.map(w=>[w.lat,w.lon,w.alt,w.type+(w.note?' - '+w.note:'')]),...AV.filter(([k])=>S.avl.p[k]).map(([k,l])=>[S.avl.p[k].lat,S.avl.p[k].lon,S.avl.p[k].alt,'CIG '+l])].map(([a,b,e,n])=>`<wpt lat="${a.toFixed(6)}" lon="${b.toFixed(6)}">${e!=null?`<ele>${Math.round(e)}</ele>`:''}<name>${x(n)}</name></wpt>`).join('');
  if(!wp&&S.track.length<2){toast('Kaydedilecek iz ya da nokta yok');return}const tr=trkSegs(S.track).map(sg=>'<trkseg>'+sg.map(p=>`<trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}">${p[2]!=null?`<ele>${Math.round(p[2])}</ele>`:''}${p[3]?`<time>${new Date(p[3]).toISOString()}</time>`:''}</trkpt>`).join('')+'</trkseg>').join('');
- const g=`<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Mountain SOS v1.5.0" xmlns="http://www.topografix.com/GPX/1/1">${wp}${tr?`<trk><name>Mountain SOS izi</name>${tr}</trk>`:''}</gpx>`;
+ const g=`<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Mountain SOS v1.5.1" xmlns="http://www.topografix.com/GPX/1/1">${wp}${tr?`<trk><name>Mountain SOS izi</name>${tr}</trk>`:''}</gpx>`;
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([g],{type:'application/gpx+xml'}));a.download='mountain-sos.gpx';document.body.appendChild(a);a.click();a.remove();toast('GPX indirildi')};
 /* ---------- metronom, pil, kontrol ---------- */
 let ac=null,mt=null;$('metro').onclick=()=>{if(mt){clearInterval(mt);mt=null;$('metro').textContent='Metronom 110/dk';return}
@@ -2056,7 +2059,7 @@ $('slopeBtn').onclick=async()=>{if(!LM)return;const c=LM.getCenter(),N=10,sp=100
 
 /* ---------- çevrimdışı alan kaydı ---------- */
 const TC='msos-karolar';
-/* ================= Açık harita + seçmeli çevrimdışı alan (1.5.0) =================
+/* ================= Açık harita + seçmeli çevrimdışı alan (1.5.1) =================
    Veri: OpenStreetMap (ODbL), Overture Maps dağıtımından bölge dosyası (PMTiles/MVT, z8–14). Yükseklik: Mapterhorn.
    Çizim telefonda: zemin, gölge, eş yükselti, patika, yol, su, zirve, barınak. 2D ve 3D aynı çizimi kullanır. */
 const AHR=[{"id":"susa-aosta","n":"Susa – Aosta","b":[44.8,6.5,46.05,8.05],"u":"harita/susa-aosta.pmtiles"}];
@@ -2414,7 +2417,7 @@ $('rrBtn').onclick=async()=>{let poly=null,name='';const src=$('rrSrc').value;
  $('rrBtn').disabled=false;$('rrBtn').textContent='Rotanın riskini hesapla'};
 
 /* ---------- başlat ---------- */
-{const l=store.get('v2_last',null)||store.get('sos_last',null);if(l)Object.assign(S,l,{src:'last'})}
+{const l=store.get('v2_last',null)||store.get('sos_last',null);if(l)Object.assign(S,l,{src:'last',t:l.t||0})}
 lmInit();ahInit();renderC();renderW();{const T0=store.get('v2_tgt',null);setTgtPt(T0&&T0.p?T0.p:null,T0?T0.l:'');if(T0&&T0.p){S.tgtAt=T0.t;store.set('v2_tgt',T0)}}oldCheck();renderLoc();tick();applyTheme();renderRisk();msosGate();wake(true);
 setInterval(()=>{ageTick();tick()},1000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(S.pwr==='normal'||S.rec)wake(true);renderLoc()}});
