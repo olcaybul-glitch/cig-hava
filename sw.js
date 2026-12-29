@@ -1,5 +1,5 @@
 /* Çığ & Dağ Hava — service worker. © 2026 Olcay. */
-const VER = '1.4.19-a91ffc0e';
+const VER = '1.4.20-cbd9aad4';
 const SHELL_C = 'shell-' + VER;
 const TILE_C = 'tiles-v1';
 const FONT_C = 'fonts-v1';
@@ -9,7 +9,7 @@ const TILE_HOSTS = ['tile.openstreetmap.org', 'tile.opentopomap.org', 'server.ar
   's3.amazonaws.com', 'elevation-tiles-prod'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(SHELL_C).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(SHELL_C).then(c => c.addAll(SHELL).then(() => c.add('normal.json').catch(() => {}))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
