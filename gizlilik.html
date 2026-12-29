@@ -16,7 +16,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-top:1px so
 <body><main>
 <p><a href="./">← Çığ &amp; Dağ Hava Analizi'ne dön</a></p>
 <h1>Çığ &amp; Dağ Hava Analizi · Gizlilik, KVKK ve kullanım şartları</h1>
-<p class="note">Sürüm 1.4.5 · Son güncelleme: 23.12.2026 · Web, telefon ve Microsoft Store sürümleri için geçerlidir.</p>
+<p class="note">Sürüm 1.4.19 · Son güncelleme: 29.12.2026 · Web, telefon ve Microsoft Store sürümleri için geçerlidir.</p>
 
 <section>
 <h2>Kısaca</h2>
@@ -32,11 +32,11 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-top:1px so
 <h2>Gizlilik ve KVKK aydınlatma metni</h2>
 <p>6698 sayılı Kişisel Verilerin Korunması Kanunu'nun 10. maddesi kapsamında:</p>
 <p><b>Veri sorumlusu:</b> Olcay Bul (bireysel geliştirici). İletişim: olcaybul@gmail.com · GitHub <a href="https://github.com/olcaybul-glitch">olcaybul-glitch</a>.</p>
-<p><b>İşlenen veri:</b> analiz için seçtiğin ya da aradığın konumlar; izin verirsen cihazının GPS konumu; yüklediğin ya da çizdiğin GPX/KML rotaları; saha gözlemleri ve ayarlar.</p>
+<p><b>İşlenen veri:</b> analiz için seçtiğin ya da aradığın konumlar; izin verirsen cihazının GPS konumu; yüklediğin ya da çizdiğin GPX/KML rotaları; rota planı geçmişi; saha kayıtları (gözlem, saat, not ve konum) ve ayarlar. Saha kayıtları sen dışa aktarmadıkça ya da paylaşmadıkça cihazından çıkmaz; dışa aktarılan dosya kesin konum içerir.</p>
 <p><b>Nerede işlenir:</b> yalnızca senin cihazında, tarayıcının yerel depolamasında (localStorage/IndexedDB). Geliştiriciye ya da geliştiricinin bir sunucusuna gönderilmez. Hesap, çerez, reklam ve analiz takibi yoktur.</p>
 <p><b>Üçüncü taraflara iletilen:</b> hava, kar, yükseklik, harita ve sığınak verisini almak için seçtiğin noktanın ya da görüntülenen harita bölgesinin koordinatları ve IP adresin aşağıdaki veri sağlayıcılarına doğrudan iletilir. Bu sağlayıcıların bir kısmı yurt dışındadır ve kendi gizlilik politikaları geçerlidir. Yazı tipleri Google Fonts'tan yüklenir; bu sırada IP adresin Google'a iletilir.</p>
 <p><b>Amaç ve hukuki sebep:</b> dağ havası, çığ göstergesi ve rota planını sana göstermek; uygulamayı kullanman ve GPS iznini vermen (açık rıza).</p>
-<p><b>Saklama ve silme:</b> veriler sen silene kadar cihazında kalır. Uygulamada <i>Ayarlar → Önbelleği temizle</i> ile ya da tarayıcının site verilerini silerek hepsini kaldırabilirsin. Microsoft Store sürümünü kaldırmak da yerel verileri siler.</p>
+<p><b>Saklama ve silme:</b> veriler sen silene kadar cihazında kalır. Uygulamadaki <i>Ayarlar → Önbelleği temizle</i> indirilen verileri siler, saha kayıtlarını silmez; kayıtları listeden tek tek, geri kalan her şeyi tarayıcının site verilerini silerek kaldırabilirsin. Microsoft Store sürümünü kaldırmak da yerel verileri siler.</p>
 <p><b>Hakların (m.11):</b> verilerin yalnızca cihazında olduğu için erişim, düzeltme ve silme haklarını doğrudan kullanabilirsin; soruların için yukarıdaki adrese yazabilirsin.</p>
 <p><b>Çocuklar:</b> uygulama çocuklara yönelik değildir ve bilerek çocuklardan veri toplamaz; zaten hiçbir kullanıcıdan sunucuya veri toplamaz.</p>
 </section>
@@ -53,7 +53,9 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-top:1px so
 <tr><td>Esri World Imagery</td><td>Uydu görüntüsü</td><td>© Esri ve veri sağlayıcıları</td></tr>
 <tr><td>Mapterhorn</td><td>Yükseklik, eğim, bakı, gölge, 3D arazi</td><td>Copernicus GLO-30 ve ulusal yükseklik verileri</td></tr>
 <tr><td>AWS Terrain Tiles</td><td>Yedek yükseklik</td><td>SRTM, GMTED ve diğerleri</td></tr>
-<tr><td>refuges.info · Overpass (OSM)</td><td>Sığınak ve kulübeler</td><td>CC BY-SA · ODbL</td></tr>
+<tr><td>Centro Funzionale Valle d'Aosta · Arpa Piemonte · SLF · Météo-France</td><td>İstasyonlarda ölçülen kar derinliği (toplu dosya GitHub'dan okunur; seçtiğin konum gönderilmez)</td><td>CC BY 4.0 · Météo-France: Licence Ouverte 2.0</td></tr>
+<tr><td>Tirol çığ servisi · avalanche.report</td><td>Tirol'de ölçülen kar derinliği</td><td>İlgili kurumlara aittir</td></tr>
+<tr><td>refuges.info · Overpass (OSM)</td><td>Sığınak ve kulübeler; istersen hazır rotalar (haritada görünen alan sunucuya gönderilir)</td><td>CC BY-SA · ODbL</td></tr>
 <tr><td>Google Fonts</td><td>Yazı tipleri</td><td>OFL</td></tr>
 </table>
 </section>
